@@ -72,6 +72,13 @@
      below 3:1 on a surface (Red on dark), so the ring carries the boundary contrast. */
   --status-swatch-ring: light-dark(var(--ink-600), var(--ink-200));
 
+  /* 2D diagram and 3D stage backdrop. */
+  --color-diagram-body: light-dark(var(--ink-100), var(--ink-800));
+  --color-diagram-stroke: light-dark(var(--ink-700), var(--ink-200));
+  --color-diagram-wheel: light-dark(var(--ink-300), var(--ink-500));
+  --color-stage-from: light-dark(var(--ink-50), var(--ink-700));
+  --color-stage-to: light-dark(var(--ink-200), var(--ink-900));
+
   /* Mirrored in TypeScript for three.js materials. */
   --scene-ground: light-dark(var(--ink-100), var(--ink-800));
   --scene-shadow: light-dark(var(--ink-900), var(--ink-950));
@@ -81,10 +88,6 @@
   --scene-body: light-dark(var(--ink-300), var(--ink-500));
   --scene-cabin: light-dark(var(--ink-200), var(--ink-400));
   --scene-wheel: light-dark(var(--ink-800), var(--ink-950));
-
-  /* Legacy names, still read by StatusBadge and VehicleDiagram2D until the literal replacement. */
-  --background: light-dark(var(--ink-50), var(--ink-950));
-  --foreground: light-dark(var(--ink-900), var(--ink-50));
 }
 
 :root {

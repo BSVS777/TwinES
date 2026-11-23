@@ -6,32 +6,32 @@
 }
 
 .body {
-  fill: #e5e7eb;
-  stroke: #374151;
+  fill: var(--color-diagram-body);
+  stroke: var(--color-diagram-stroke);
   stroke-width: 2;
 }
 
 .callout {
-  fill: #ffffff;
-  stroke: #374151;
+  fill: var(--color-surface);
+  stroke: var(--color-diagram-stroke);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
 
 .leader {
-  stroke: #374151;
+  stroke: var(--color-diagram-stroke);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
 
 .wheel {
-  fill: #9ca3af;
-  stroke: #374151;
+  fill: var(--color-diagram-wheel);
+  stroke: var(--color-diagram-stroke);
   stroke-width: 2;
 }
 
 .caption {
-  fill: var(--foreground);
+  fill: var(--color-text);
   font-size: 11px;
   pointer-events: none;
 }
@@ -42,7 +42,7 @@
 }
 
 .shape {
-  stroke: var(--foreground);
+  stroke: var(--status-swatch-ring);
   stroke-width: 2;
 }
 
@@ -53,7 +53,7 @@
 
 .halo {
   fill: none;
-  stroke: #1d4ed8;
+  stroke: var(--color-accent);
   stroke-width: 4;
   pointer-events: none;
 }
@@ -113,13 +113,13 @@
   fill: var(--status-red-text);
 }
 
-/* The selected zone gets a thick blue outline; keyboard focus adds a separate focus ring. */
+/* The selected zone gets a thick accent outline; keyboard focus adds a separate focus ring. */
 .zone[aria-pressed="true"] .shape {
-  stroke: #1d4ed8;
+  stroke: var(--color-accent);
   stroke-width: 5;
 }
 
 .zone:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }

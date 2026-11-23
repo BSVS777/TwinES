@@ -5,7 +5,7 @@
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #d0d5dd;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .brand {
@@ -23,21 +23,21 @@
 
 .email {
   font-size: 0.9375rem;
-  color: #4b5563;
+  color: var(--color-text-muted);
 }
 
 .signOut {
   padding: 0.4rem 0.8rem;
   font: inherit;
   color: inherit;
-  background: #ffffff;
-  border: 1px solid #8a8f98;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
   border-radius: 0.375rem;
   cursor: pointer;
 }
 
 .signOut:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 

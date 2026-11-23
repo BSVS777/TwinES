@@ -14,14 +14,14 @@
 .action {
   padding: 0.6rem 1rem;
   font-weight: 600;
-  color: #ffffff;
-  background: #1d4ed8;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
   border-radius: 0.375rem;
   text-decoration: none;
 }
 
 .action:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -48,5 +48,5 @@
 .baselines td {
   padding: 0.5rem 0.75rem;
   text-align: left;
-  border-bottom: 1px solid #d0d5dd;
+  border-bottom: 1px solid var(--color-border);
 }

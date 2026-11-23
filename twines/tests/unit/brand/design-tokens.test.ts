@@ -181,6 +181,7 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["--color-text", "--color-surface"],
   ["--color-text", "--color-surface-subtle"],
   ["--color-text", "--color-accent-subtle"],
+  ["--color-text", "--color-diagram-body"],
   ["--color-text-muted", "--color-bg"],
   ["--color-text-muted", "--color-surface"],
   ["--color-text-muted", "--color-surface-subtle"],
@@ -194,6 +195,7 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["--color-on-danger", "--color-danger"],
   ["--color-danger-subtle-text", "--color-danger-subtle"],
   ["--color-success-subtle-text", "--color-success-subtle"],
+  ["--color-success-subtle-text", "--color-surface"],
 ];
 
 /** Pairs that are also set as large text (headings and large links). */
@@ -227,6 +229,12 @@ describe("UI component contrast", () => {
     expect(ratio("--color-accent", "--color-surface", theme), "filled button boundary").toBeGreaterThanOrEqual(3);
     expect(ratio("--color-danger", "--color-surface", theme), "danger button boundary").toBeGreaterThanOrEqual(3);
     expect(ratio("--color-success", "--color-surface", theme), "success message boundary").toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(THEMES)("THEME-28 the 2D diagram outline is at least 3:1 against its fills and the surface in %s", (theme) => {
+    for (const fill of ["--color-diagram-body", "--color-diagram-wheel", "--color-surface"]) {
+      expect(ratio("--color-diagram-stroke", fill, theme), `diagram stroke on ${fill}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it.each(THEMES)("THEME-28 the focus indicator is at least 3:1 on the page and surface colors in %s", (theme) => {

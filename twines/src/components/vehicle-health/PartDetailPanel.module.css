@@ -2,7 +2,7 @@
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--color-border);
   border-radius: 0.5rem;
 }
 
@@ -18,7 +18,7 @@
 }
 
 .facts dt {
-  color: #4b5563;
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
@@ -34,12 +34,13 @@
   padding: 0.1rem 0.5rem;
   color: var(--status-red-text);
   background: var(--status-red);
+  box-shadow: 0 0 0 2px var(--status-swatch-ring);
   border-radius: 0.25rem;
 }
 
 .empty {
   margin: 0;
-  color: #4b5563;
+  color: var(--color-text-muted);
 }
 
 .action {
@@ -47,15 +48,15 @@
   padding: 0.6rem 1rem;
   font: inherit;
   font-weight: 600;
-  color: #ffffff;
-  background: #1d4ed8;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
   border: none;
   border-radius: 0.375rem;
   cursor: pointer;
 }
 
 .action:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -68,15 +69,15 @@
   padding: 0.6rem 1rem;
   font: inherit;
   font-weight: 600;
-  color: #1d4ed8;
-  background: #ffffff;
-  border: 1px solid #1d4ed8;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
   border-radius: 0.375rem;
   cursor: pointer;
 }
 
 .secondary:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -102,26 +103,26 @@
 .serviceField input {
   padding: 0.6rem 0.75rem;
   font: inherit;
-  border: 1px solid #8a8f98;
+  border: 1px solid var(--color-border-strong);
   border-radius: 0.375rem;
 }
 
 .serviceField input:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--color-focus);
   outline-offset: 1px;
 }
 
 .serviceField input[aria-invalid="true"] {
-  border-color: #b42318;
+  border-color: var(--color-danger);
 }
 
 .serviceError {
   margin: 0;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #b42318;
+  border: 1px solid var(--color-danger);
   border-radius: 0.375rem;
-  background: #fef3f2;
-  color: #912018;
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-subtle-text);
 }
 
 .serviceButtons {
@@ -132,6 +133,6 @@
 
 .recorded {
   margin: 0;
-  color: #054f31;
+  color: var(--color-success-subtle-text);
   font-weight: 600;
 }

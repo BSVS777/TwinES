@@ -9,9 +9,9 @@
   width: 100%;
   max-width: 24rem;
   padding: 2rem;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--color-border);
   border-radius: 0.75rem;
-  background: #ffffff;
+  background: var(--color-surface);
 }
 
 .card h1 {
