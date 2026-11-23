@@ -10,7 +10,7 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-from . import loft, materials, naming, scene
+from . import loft, naming, scene
 
 PAINT, GLASS = 0, 1
 PILLAR_B_HALF_WIDTH = 0.05
@@ -89,16 +89,6 @@ def _trim_and_lights(d):
     return trim, lights
 
 
-def _make(collection, name, bm, role, parent):
-    for face in bm.faces:
-        face.material_index = 0
-    mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
-    mesh.materials.append(materials.get(role))
-    return scene.new_object(collection, name, mesh, parent)
-
-
 def _bake(blender_scene, obj):
     """Replace ``obj``'s mesh with its evaluated result and drop its modifiers."""
     view_layer = blender_scene.view_layers[0]
@@ -131,12 +121,6 @@ def _cut_wheel_arches(blender_scene, collection, body, d, p):
     bpy.data.meshes.remove(mesh)
 
 
-def _soften(obj):
-    bevel = obj.modifiers.new("bevel", "BEVEL")
-    bevel.width, bevel.segments, bevel.limit_method, bevel.angle_limit = 0.012, 2, "ANGLE", math.radians(30)
-    obj.modifiers.new("weighted-normal", "WEIGHTED_NORMAL").keep_sharp = True
-
-
 def _place_anchors(collection, preset):
     to_blender = Matrix.Rotation(math.radians(90), 4, "X")  # glTF Y-up space to Blender Z-up space
     # A transform written in glTF axes becomes C @ T @ C^-1 in Blender axes, so the exporter's own
@@ -157,19 +141,19 @@ def build(preset, blender_scene, collection):
 
     body_bm = bmesh.new()
     loft.loft(body_bm, _body_stations(d, p))
-    body = _make(collection, "shell-body", body_bm, "paint", root)
+    body = scene.mesh_object(collection, "shell-body", body_bm, "paint", root)
     _cut_wheel_arches(blender_scene, collection, body, d, p)
-    _soften(body)
+    scene.soften(body)
 
     xs = _cabin_xs(p)
     cabin_bm = bmesh.new()
     loft.loft(cabin_bm, _cabin_stations(d, p, xs), _cabin_class(xs, p))
-    cabin = _make(collection, "shell-cabin", loft.extract(cabin_bm, PAINT), "paint", root)
-    _make(collection, "shell-glass", loft.extract(cabin_bm, GLASS), "glass", root)
+    cabin = scene.mesh_object(collection, "shell-cabin", loft.extract(cabin_bm, PAINT), "paint", root)
+    scene.mesh_object(collection, "shell-glass", loft.extract(cabin_bm, GLASS), "glass", root)
     cabin_bm.free()
-    _soften(cabin)
+    scene.soften(cabin)
 
     trim_bm, lights_bm = _trim_and_lights(d)
-    _make(collection, "shell-trim", trim_bm, "trim-dark", root)
-    _make(collection, "shell-lights", lights_bm, "lens", root)
+    scene.mesh_object(collection, "shell-trim", trim_bm, "trim-dark", root)
+    scene.mesh_object(collection, "shell-lights", lights_bm, "lens", root)
     _place_anchors(collection, preset)

@@ -31,6 +31,16 @@
     "archClearance": 0.07
   },
   "cargo": "trunk",
+  "assemblies": {
+    "engine-bay": { "length": 1.0, "width": 1.1, "height": 0.5 },
+    "wheel-brake": {
+      "rimRadius": 0.2,
+      "rimWidth": 0.17,
+      "discRadius": 0.145,
+      "discThickness": 0.014,
+      "padThickness": 0.014
+    }
+  },
   "placements": {
     "engine-bay": [
       { "position": [1.0, 0.55, 0.0], "rotation": [0, 0, 0], "scale": [1, 1, 1] }

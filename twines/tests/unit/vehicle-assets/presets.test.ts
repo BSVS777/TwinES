@@ -6,6 +6,11 @@ const PRESETS_DIR = fileURLToPath(new URL("../../../tools/blender/presets/", imp
 const BODY_TYPES = ["sedan", "hatchback", "suv", "pickup"];
 const SOURCE_KINDS = ["parametric", "kenney"];
 const EXPECTED_PLACEMENTS: Readonly<Record<string, number>> = { "engine-bay": 1, "wheel-brake": 4 };
+// Per-assembly dimension parameters read by tools/blender/twines_gen/assemblies.py (ASSET-19, ASSET-20).
+const EXPECTED_ASSEMBLY_PARAMS: Readonly<Record<string, readonly string[]>> = {
+  "engine-bay": ["length", "width", "height"],
+  "wheel-brake": ["rimRadius", "rimWidth", "discRadius", "discThickness", "padThickness"],
+};
 
 type Json = Record<string, unknown>;
 
@@ -62,6 +67,20 @@ describe("vehicle shell presets", () => {
             expect(vector).toHaveLength(3);
             expect(vector.every((component) => Number.isFinite(component))).toBe(true);
           }
+        }
+      }
+    });
+
+    it("ASSET-19 ASSET-20 declares positive finite dimension parameters for each assembly", () => {
+      const assemblies = preset.assemblies as Record<string, Json> | undefined;
+      expect(assemblies).toBeDefined();
+      for (const [assembly, keys] of Object.entries(EXPECTED_ASSEMBLY_PARAMS)) {
+        const params = assemblies?.[assembly];
+        expect(params, `assemblies.${assembly}`).toBeDefined();
+        for (const key of keys) {
+          const value = params?.[key];
+          expect(Number.isFinite(value), `assemblies.${assembly}.${key}`).toBe(true);
+          expect(value as number).toBeGreaterThan(0);
         }
       }
     });

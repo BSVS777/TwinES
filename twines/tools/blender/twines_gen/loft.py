@@ -84,13 +84,41 @@ def extract(bm, material_index):
     return out
 
 
-def box(bm, center, size):
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(center) @ Matrix.Diagonal((*size, 1.0)))
+def box(bm, center, size, angle_y=0.0):
+    """An axis-aligned box of ``size`` at ``center``, turned by ``angle_y`` radians about the Y axis."""
+    bmesh.ops.create_cube(
+        bm, size=1.0,
+        matrix=Matrix.Translation(center) @ Matrix.Rotation(angle_y, 4, "Y") @ Matrix.Diagonal((*size, 1.0)),
+    )
+
+
+# Rotation that turns the default Z axis of a cone into the requested axis.
+_AXIS_TURN = {"x": ("Y", 90), "y": ("X", 90), "z": ("Z", 0)}
+
+
+def cylinder(bm, center, radius, depth, axis="z", segments=24):
+    """A cylinder along ``axis`` ("x", "y" or "z")."""
+    about, degrees = _AXIS_TURN[axis]
+    bmesh.ops.create_cone(
+        bm, cap_ends=True, cap_tris=False, segments=segments, radius1=radius, radius2=radius, depth=depth,
+        matrix=Matrix.Translation(center) @ Matrix.Rotation(math.radians(degrees), 4, about),
+    )
 
 
 def cylinder_y(bm, center, radius, depth, segments=36):
     """A cylinder whose axis is the lateral Y axis."""
-    bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=False, segments=segments, radius1=radius, radius2=radius, depth=depth,
-        matrix=Matrix.Translation(center) @ Matrix.Rotation(math.radians(90), 4, "X"),
-    )
+    cylinder(bm, center, radius, depth, "y", segments)
+
+
+def revolve(bm, profile, segments=48, axial_offset=0.0):
+    """Spin a closed ``(radius, axial)`` profile around the lateral Y axis into a smooth solid."""
+    rings = []
+    for k in range(segments):
+        angle = 2 * math.pi * k / segments
+        rings.append([bm.verts.new((r * math.sin(angle), a + axial_offset, r * math.cos(angle))) for r, a in profile])
+    count = len(profile)
+    for k, ring_a in enumerate(rings):
+        ring_b = rings[(k + 1) % segments]
+        for i in range(count):
+            bm.faces.new((ring_a[i], ring_a[(i + 1) % count], ring_b[(i + 1) % count], ring_b[i])).smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])

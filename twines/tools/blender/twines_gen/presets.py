@@ -19,6 +19,13 @@ PROFILE = (
 )
 
 
+# Dimension parameters each assembly generator reads (assemblies are built from the reference preset).
+ASSEMBLY_PARAMS = {
+    "engine-bay": ("length", "width", "height"),
+    "wheel-brake": ("rimRadius", "rimWidth", "discRadius", "discThickness", "padThickness"),
+}
+
+
 class PresetError(ValueError):
     pass
 
@@ -32,6 +39,7 @@ class Preset:
     profile: dict
     cargo: str
     placements: dict
+    assemblies: dict
 
 
 def _numbers(data, keys, section):
@@ -57,6 +65,10 @@ def _placements(raw):
     return result
 
 
+def _assemblies(raw):
+    return {assembly: _numbers(raw.get(assembly, {}), keys, f"assemblies.{assembly}") for assembly, keys in ASSEMBLY_PARAMS.items()}
+
+
 def parse(data) -> Preset:
     if data.get("bodyType") not in BODY_TYPES:
         raise PresetError(f"bodyType must be one of {BODY_TYPES}")
@@ -73,6 +85,7 @@ def parse(data) -> Preset:
         profile=_numbers(data.get("profile", {}), PROFILE, "profile"),
         cargo=data["cargo"],
         placements=_placements(data.get("placements", {})),
+        assemblies=_assemblies(data.get("assemblies", {})),
     )
 
 

@@ -1,0 +1,109 @@
+# S0 findings: parametric generator spike (`visual-polish-3d-brand`)
+
+Date: 2026-11-23 | Branch: `feat/vpb-04-assemblies-findings` | Blender 5.2.3 LTS (CLI, `--background --factory-startup`) | Generator `1.0.0` | `three@0.187.0`, `@gltf-transform/{core,extensions,functions}@4.5.1`, `meshoptimizer@1.3.0` (scratch only, nothing committed).
+
+Status of the decision: this document holds measurements and a PROPOSAL. The go / partial-go / no-go decision is the user's (task 4.6).
+
+## How the numbers were produced
+
+1. Raw export from the committed generator, from `twines/`:
+   `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python tools/blender/generate.py -- --target all --out tools/blender/out --screenshots tools/blender/out/screenshots`
+   Every target printed `contract OK` (the shell guard `assert_contract` and the new assembly guard `assert_assembly_contract`).
+2. Optimization in a scratch directory outside the repository, with the exact pipeline of design Decision 10: `dedup()`, `prune({ keepLeaves: true })`, `weld()`, `meshopt({ level: "medium" })`.
+3. Runtime check in Node, not in a browser R3F harness: the optimized GLBs were loaded with `GLTFLoader` and `MeshoptDecoder` taken from the repository's own `three@0.187.0` (`examples/jsm/loaders/GLTFLoader.js` and `examples/jsm/libs/meshopt_decoder.module.js`, the decoder that embeds its WASM, so it needs no network). This exercises the same parser, extension handling and decoder that `useGLTF` or the planned `useVehicleAssets` use; it does not exercise WebGL rendering, materials on screen or the R3F tree. The browser view is covered from PR 10 and PR 11 on.
+
+## Measured results
+
+| Asset | Raw bytes | Optimized bytes | Triangles (raw = optimized) | Extensions | Textures | Budget |
+|-------|-----------|-----------------|-----------------------------|------------|----------|--------|
+| `sedan-corolla` (shell) | 93,044 | 36,152 | 4,514 | `EXT_meshopt_compression`, `KHR_mesh_quantization` | 0 | at most 100,000 triangles and 2.5 MB: met (4.5% of the triangles, 1.4% of the size) |
+| `engine-bay` (assembly) | 131,568 | 44,448 | 2,456 | same | 0 | at most 1 MB: met (4.2%) |
+| `wheel-brake` (assembly) | 118,040 | 48,432 | 5,776 | same | 0 | at most 1 MB: met (4.6%) |
+
+Both extensions are on the contract allow-list of Decision 12. Four wheel instances add 4 x 5,776 = 23,104 triangles at runtime (one shared geometry).
+
+### Node names (exact, after optimization)
+
+- `sedan-corolla.glb`: `shell` (root) with children `shell-body`, `shell-cabin`, `shell-glass`, `shell-lights`, `shell-trim` (one primitive each; materials `paint`, `paint`, `glass`, `lens`, `trim-dark`); empties at the scene root `anchor-engine-bay-0`, `anchor-wheel-brake-0`, `anchor-wheel-brake-1`, `anchor-wheel-brake-2`, `anchor-wheel-brake-3`.
+- `engine-bay.glb`: `asm-engine-bay` (root) with the six parts `part-engine-oil`, `part-oil-filter`, `part-air-filter`, `part-spark-plugs`, `part-coolant`, `part-battery` and the details `detail-block`, `detail-hoses`, `detail-bracket`. Every part is one mesh, one primitive, one material.
+- `wheel-brake.glb`: `asm-wheel-brake` (root) with the parts `part-tires`, `part-brake-pads` and the details `detail-rim`, `detail-disc`, `detail-caliper`. Every part is one mesh, one primitive, one material.
+- No name is duplicated, none carries a `.001` style suffix, none contains a manufacturer or model name (checked for object, mesh and material names by the in-Blender guard before export, and again for node and material names on the optimized files in Node). Materials are role names: `paint`, `glass`, `lens`, `trim-dark`, `metal-cast`, `rubber`, `plastic-black`, `plastic-gray`, `fluid-blue`, `fluid-cyan`.
+
+### Shell anchors (glTF axes, Y up, front at +X; read back from the optimized GLB, equal to the preset placements)
+
+| Anchor | Position | Rotation (quaternion) |
+|--------|----------|-----------------------|
+| `anchor-engine-bay-0` | [1.0, 0.55, 0.0] | [0, 0, 0, 1] |
+| `anchor-wheel-brake-0` (front, +Z side) | [1.385, 0.32, 0.765] | [0, 0, 0, 1] |
+| `anchor-wheel-brake-1` (front, -Z side) | [1.385, 0.32, -0.765] | [0, 1, 0, 0] (180 degrees about Y) |
+| `anchor-wheel-brake-2` (rear, +Z side) | [-1.315, 0.32, 0.765] | [0, 0, 0, 1] |
+| `anchor-wheel-brake-3` (rear, -Z side) | [-1.315, 0.32, -0.765] | [0, 1, 0, 0] |
+
+Shell bounds: min [-2.325, 0.15, -0.89], max [2.325, 1.435, 0.89] (4.65 x 1.285 x 1.78 m). Placed on the shell, the engine bay occupies x 0.55 to 1.49, y 0.32 to 0.80, z -0.52 to 0.52, inside the hood volume and clear of the wheels (wheel inner edge at |z| 0.66, bay at most 0.52); the wheel outer face reaches |z| 0.868, 2 cm inside the body half width of 0.89.
+
+### Assembly-local bounds and part anchors (glTF axes; these feed PR 7's manifest)
+
+Assembly origin = the node `asm-*`, identity transform. `top` is the hotspot suggestion: the center of the part's bounding box lifted to its top face.
+
+`engine-bay` bounds: min [-0.45, -0.23, -0.522], max [0.49, 0.25, 0.522].
+
+| Part | min | max | center | top |
+|------|-----|-----|--------|-----|
+| `part-engine-oil` | [-0.219, 0.09, -0.146] | [0.185, 0.217, 0.13] | [-0.017, 0.153, -0.008] | [-0.017, 0.217, -0.008] |
+| `part-oil-filter` | [0.024, -0.136, 0.219] | [0.136, -0.024, 0.351] | [0.08, -0.08, 0.285] | [0.08, -0.024, 0.285] |
+| `part-air-filter` | [0.06, -0.02, -0.517] | [0.49, 0.12, -0.275] | [0.275, 0.05, -0.396] | [0.275, 0.12, -0.396] |
+| `part-spark-plugs` | [-0.17, 0.12, -0.02] | [0.17, 0.25, 0.02] | [0.0, 0.185, 0.0] | [0.0, 0.25, 0.0] |
+| `part-coolant` | [-0.24, -0.06, 0.352] | [-0.1, 0.155, 0.484] | [-0.17, 0.047, 0.418] | [-0.17, 0.155, 0.418] |
+| `part-battery` | [-0.42, -0.195, -0.49] | [-0.18, 0.045, -0.302] | [-0.3, -0.075, -0.396] | [-0.3, 0.045, -0.396] |
+
+`wheel-brake` bounds: min [-0.32, -0.32, -0.103], max [0.32, 0.32, 0.103]. Outer side faces +Z, so the placement at `z > 0` with no rotation and the mirrored placement (180 degrees about Y) at `z < 0` both show the outer face outward.
+
+| Part | min | max | center | top |
+|------|-----|-----|--------|-----|
+| `part-tires` | [-0.32, -0.32, -0.103] | [0.32, 0.32, 0.103] | [0, 0, 0] | [0, 0.32, 0] |
+| `part-brake-pads` | [0.009, 0.04, -0.072] | [0.111, 0.132, -0.028] | [0.06, 0.086, -0.05] | [0.06, 0.132, -0.05] |
+
+Notes for PR 7: the brake pads sit inboard (local `z < 0`) behind the rim, so the `wheels` focus box should include the whole wheel (bounds above) and the pad hotspot is best placed at its `top` value or nudged outward; the engine bay's six parts are spread over about 0.9 x 1.0 m, so their hotspots do not overlap.
+
+## Screenshots (local, git-ignored; regenerate with the command above)
+
+All under `C:/Users/uyv31/Downloads/Proyecto PS/twines/tools/blender/out/screenshots/` (Workbench engine, material colors, studio light, 1280 x 800). They also cover the Phase 1 task 1.7 screenshots (front three-quarter, side, top, rear of the Corolla shell); the Phase 1 evidence block is unchanged.
+
+- Corolla shell: `sedan-corolla-front-three-quarter.png`, `sedan-corolla-side.png`, `sedan-corolla-top.png`, `sedan-corolla-rear.png`
+- Engine bay (six parts distinguishable): `engine-bay-three-quarter.png`, `engine-bay-top.png`, `engine-bay-front.png`
+- Wheel with brake: `wheel-brake-outer.png`, `wheel-brake-inner.png`, `wheel-brake-inner-close.png`
+
+## Result per S0 criterion
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| Look | NEEDS THE USER'S VERDICT. My reading: not yet stylized-premium | The shell is recognizably a compact sedan with Corolla-like proportions, has clean PBR roles and no logos, badges or text. It still reads toy-like: the glass is flat boxes, the body has small crease artifacts at the base of the C-pillar and the rear window shoulders (visible in `sedan-corolla-rear.png`), the wheel arches show a flat body disc until the wheel assembly fills them, and surfaces have no character lines. The assemblies are schematic (boxes and cylinders) but every part is legible and separable |
+| Shell budget | MET | 4,514 triangles, 36,152 bytes after meshopt (limits 100,000 and 2.5 MB) |
+| Assemblies | MET | engine bay 44,448 bytes with exactly the 6 part nodes mapped 1:1 to the six engine-bay `PartId`s; wheel-brake 48,432 bytes with `part-tires` and `part-brake-pads`; every part is a single mesh with a single primitive and material, so it can be highlighted and selected alone (checked on the loaded `three` scene: each part is one `Mesh`) |
+| Node contract | MET on the generator side and in Node, pending the committed checker | In-Blender guards passed for all three targets; the optimized files were re-checked in Node (exact names, uniqueness, no suffix, parts are single meshes, anchors equal the preset). The committed checker (ASSET-19..23 in `npm test`) arrives in PR 8 |
+| Runtime | MET at the loader level | All three optimized GLBs load with `GLTFLoader` and the repository's `MeshoptDecoder` (three r187) in Node; `npm test` 67 files / 950 tests pass, `npx vitest run --coverage` thresholds hold, `npx tsc --noEmit` and `npm run lint` clean. A browser R3F render was not run (see above) |
+
+## Proposal (the decision stays with the user)
+
+| Asset class | Proposal | Why |
+|-------------|----------|-----|
+| System assemblies (engine bay, wheel and brake) | GO with the procedural pipeline | Budget, node contract and runtime criteria are met with a wide margin (under 5% of the size budget), the parts are separable and legible, and the pipeline is reproducible from the committed generator. The look is schematic; it can be polished inside the planned generator work without changing names or budgets |
+| Vehicle shells | PARTIAL-GO, conditional on the visual verdict | Everything measurable passes (36 KB, 4.5k triangles, contract, load). Only the Look criterion is open. Recommendation: accept the parametric path and spend a bounded refinement pass on the visible defects (C-pillar and rear-window shoulders, glass shape, nose, character line, arch interior) during the 11-24 generator work; switch to the Kenney Car Kit fallback only if the user rejects the look after seeing the screenshots. A Kenney switch needs the download authorization of task 4.8 and adds the `kenney.py` path |
+
+No fallback was recorded in this document, because nothing was decided yet. Tasks 4.7 and 4.8 stay open until the user answers.
+
+## What the user must decide for task 4.6
+
+1. Look of the Corolla shell: go, or refine (parametric), or switch to the Kenney fallback (screenshots above).
+2. Assemblies: go with the procedural pipeline, or fall back to code-built assemblies (that path needs a spec amendment for ASSET-19 and ASSET-20 before PR 7).
+3. Approve Manrope as the app font (PR 6).
+4. Approve the logo concept: two mirrored rounded halves around a wheel or gauge arc (PR 6).
+5. Authorize the single download of the Manrope Variable latin woff2 plus `OFL.txt`, and choose the source: the `@fontsource-variable/manrope` npm package or the Google Fonts GitHub repository (task 6.1).
+
+## Deviations recorded while building the assemblies
+
+- `assert_assembly_contract(collection, assembly)` is a separate function next to `assert_contract` (same module, shared error formatting) instead of one function with a mode switch; it holds the same rules the task asked for.
+- Materials gained three roles beyond the seven in Decision 9 (`plastic-gray`, `fluid-blue`, `fluid-cyan`) so the six engine-bay parts read apart in a screenshot. None is red, yellow or green, because those hues carry the maintenance status in the app.
+- A preview module (`twines_gen/preview.py`, `--screenshots`) was added so the sign-off screenshots are reproducible from the CLI without the Blender MCP; the camera and light live in a separate `twines-gen-preview` collection, so the exported collection stays free of cameras and lights.
+- `shell.py` lost its private `_make` and `_soften`; they are now `scene.mesh_object` and `scene.soften`, shared with `assemblies.py`. The shell output is unchanged (93,044 bytes, 4,514 triangles, the same node list as Phase 1).
+- The Blender MCP was not used; every Blender run is a CLI run, so the MCP-versus-CLI node-list comparison of task 1.8 is still not applicable.

@@ -1,6 +1,6 @@
 # TwinES vehicle asset generator
 
-A Blender script that builds the stylized vehicle shells (and, later, the system assemblies) from small JSON presets and exports them as GLB. The raw exports stay local; the optimized GLBs that the app serves are produced by the Node pipeline from a later change step.
+A Blender script that builds the stylized vehicle shells and the two system assemblies (engine bay, wheel with brake) from small JSON presets and exports them as GLB. The raw exports stay local; the optimized GLBs that the app serves are produced by the Node pipeline from a later change step.
 
 - **Blender version**: pinned to **5.2.x** (developed and checked on 5.2.3 LTS). Other versions may work, but the export keywords are validated against the installed exporter and the script fails loudly when one is missing.
 - **Conventions**: 1 unit = 1 m, the front of the vehicle at +X, Blender builds Z-up and the exporter writes Y-up. Node names follow the contract in `twines_gen/naming.py` (`shell`, `shell-<piece>`, `anchor-<assembly>-<n>`, `asm-<assembly>`, `part-<partId>`, `detail-<name>`). No manufacturer or model name may appear in any node, mesh or material name.
@@ -10,9 +10,9 @@ A Blender script that builds the stylized vehicle shells (and, later, the system
 
 ```
 generate.py            entry point for the command line and the Text Editor
-twines_gen/            the generator package (run, scene, naming, materials, presets, loft, shell, export)
-presets/<id>.json      one preset per shell; also read by the app manifest
-out/                   raw exports (git-ignored)
+twines_gen/            the generator package (run, scene, naming, materials, presets, loft, shell, assemblies, export, preview)
+presets/<id>.json      one preset per shell; also read by the app manifest (the `assemblies` section holds the assembly sizes)
+out/                   raw exports and screenshots (git-ignored)
 ```
 
 ## Run it
@@ -25,7 +25,7 @@ From the `twines/` folder:
 blender --background --factory-startup --python tools/blender/generate.py -- --target sedan-corolla --out tools/blender/out
 ```
 
-`--target` is a preset id or `all`. `--factory-startup` removes user add-ons and preferences so runs are deterministic. On success the run prints `contract OK` per target and a JSON report with the raw triangle count, byte size, node names, materials and glTF extensions of each GLB.
+`--target` is a preset id (a shell), `engine-bay`, `wheel-brake` or `all` (every preset plus both assemblies). The assemblies are built from the reference preset `sedan-corolla`; each shell positions them with its `placements`. Add `--screenshots tools/blender/out/screenshots` to also render the sign-off PNG views with the Workbench engine (headless). `--factory-startup` removes user add-ons and preferences so runs are deterministic. On success the run prints `contract OK` per target and a JSON report with the raw triangle count, byte size, node names, materials and glTF extensions of each GLB.
 
 ### Blender MCP or any live session
 
@@ -49,13 +49,14 @@ To look at the result, switch the window to the `twines-gen` scene (`bpy.context
 ## Add a preset
 
 1. Copy `presets/sedan-corolla.json` to `presets/<id>.json` and set `id` to the same text as the file name.
-2. Edit `bodyType`, `dimensions`, `profile`, `cargo` and `placements` (transforms are written in glTF axes: Y up, front at +X, rotation as Euler XYZ in radians).
+2. Edit `bodyType`, `dimensions`, `profile`, `cargo`, `assemblies` (keep the same keys) and `placements` (transforms are written in glTF axes: Y up, front at +X, rotation as Euler XYZ in radians).
 3. Run the generator with `--target <id>`. The `assert_contract` guard stops the run when a name is wrong, a `.001` suffix appears or an anchor does not match the preset.
 
 ## Sign-off and screenshot checklist
 
 - [ ] The run printed `contract OK` and the report shows no extension in `extensionsUsed` outside the allow-list.
 - [ ] Triangles at most 100,000 and the GLB at most 2.5 MB (the contract check enforces this once the optimized files land).
-- [ ] Viewport screenshots from the front three-quarter, side, top and rear, on the `twines-gen` scene.
+- [ ] Viewport screenshots from the front three-quarter, side, top and rear, on the `twines-gen` scene (`--screenshots` renders them).
+- [ ] Assemblies: `engine-bay` shows six distinguishable `part-*` nodes, `wheel-brake` has `part-tires` and `part-brake-pads`, each part one mesh with one material, and each file at most 1 MB.
 - [ ] The shell reads as stylized-premium and the body type is recognizable.
 - [ ] No manufacturer or model name in any node, mesh or material name.

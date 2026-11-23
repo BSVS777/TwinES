@@ -27,6 +27,12 @@ FORBIDDEN_TOKENS = frozenset(
 
 POSITION_TOLERANCE = 1e-3
 
+# The part nodes each assembly GLB must contain, exactly (ASSET-19, ASSET-20).
+ASSEMBLY_PARTS = {
+    "engine-bay": ("engine-oil", "oil-filter", "air-filter", "spark-plugs", "coolant", "battery"),
+    "wheel-brake": ("tires", "brake-pads"),
+}
+
 
 class ContractError(Exception):
     """Raised with every violation found, one per line."""
@@ -97,5 +103,50 @@ def assert_contract(collection, preset) -> None:
         problems.append(f"expected exactly one '{SHELL_ROOT}' root, found {len(roots)}")
     _check_names(objects, problems)
     _check_anchors(objects, preset, problems)
+    _raise_if(problems, collection)
+
+
+def _check_part(obj, root, problems):
+    if obj.parent is not root:
+        problems.append(f"'{obj.name}' must be a direct child of the assembly root")
+    if getattr(obj, "data", None) is None:
+        problems.append(f"'{obj.name}' must be a mesh object")
+    elif len(obj.material_slots) != 1 or obj.material_slots[0].material is None:
+        problems.append(f"'{obj.name}' must have exactly one material (one primitive), found {len(obj.material_slots)}")
+
+
+def assert_assembly_contract(collection, assembly) -> None:
+    """Fail loudly unless ``collection`` holds exactly the ``assembly`` node contract.
+
+    One ``asm-<assembly>`` root; every ``part-<partId>`` and ``detail-<name>`` node is a direct child of it;
+    each part is one mesh with one material, so it can be highlighted alone; no shell or anchor nodes.
+    """
+    objects = list(collection.all_objects)
+    problems = []
+    if assembly not in ASSEMBLY_PARTS:
+        problems.append(f"unknown assembly '{assembly}' (known: {', '.join(sorted(ASSEMBLY_PARTS))})")
+    root_name = f"{ASSEMBLY_PREFIX}{assembly}"
+    roots = [o for o in objects if o.name == root_name and o.parent is None]
+    if len(roots) != 1:
+        problems.append(f"expected exactly one '{root_name}' root, found {len(roots)}")
+    root = roots[0] if roots else None
+    _check_names(objects, problems)
+    parts = {o.name: o for o in objects if o.name.startswith(PART_PREFIX)}
+    wanted = {f"{PART_PREFIX}{part}" for part in ASSEMBLY_PARTS.get(assembly, ())}
+    for name in sorted(wanted - parts.keys()):
+        problems.append(f"missing part '{name}'")
+    for name in sorted(parts.keys() - wanted):
+        problems.append(f"unexpected part '{name}'")
+    for obj in objects:
+        if obj.name == SHELL_ROOT or obj.name.startswith((SHELL_PIECE_PREFIX, ANCHOR_PREFIX)):
+            problems.append(f"'{obj.name}' belongs in a shell, not in an assembly")
+        elif obj.name.startswith(PART_PREFIX):
+            _check_part(obj, root, problems)
+        elif obj.name.startswith(DETAIL_PREFIX) and obj.parent is not root:
+            problems.append(f"'{obj.name}' must be a direct child of the assembly root")
+    _raise_if(problems, collection)
+
+
+def _raise_if(problems, collection):
     if problems:
         raise ContractError(f"node contract violated in '{collection.name}':\n  " + "\n  ".join(problems))

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 # Reload order: dependencies before dependents.
-MODULES = ("naming", "presets", "scene", "materials", "loft", "shell", "export")
+MODULES = ("naming", "presets", "materials", "scene", "loft", "shell", "assemblies", "export", "preview")
 
 
 def reload_all():
@@ -24,24 +24,46 @@ def reload_all():
 
 def _parse(argv):
     parser = argparse.ArgumentParser(prog="generate.py")
-    parser.add_argument("--target", default="all", help="a preset id (for example sedan-corolla) or 'all'")
+    parser.add_argument(
+        "--target", default="all",
+        help="a preset id (for example sedan-corolla), an assembly (engine-bay or wheel-brake), or 'all'",
+    )
     parser.add_argument("--out", required=True, help="folder for the raw exports (git-ignored)")
+    parser.add_argument("--screenshots", help="optional folder for the sign-off PNG previews (git-ignored)")
     return parser.parse_args(argv)
 
 
+def _targets(target, presets, naming):
+    if target == "all":
+        return presets.available_ids() + sorted(naming.ASSEMBLY_PARTS)
+    return [target]
+
+
+def _build(target, blender_scene, collection, presets, naming, shell, assemblies):
+    """Build one target, check its node contract and return its preview kind."""
+    if target in naming.ASSEMBLY_PARTS:
+        assemblies.build(target, presets.load(assemblies.REFERENCE_PRESET), collection)
+        naming.assert_assembly_contract(collection, target)
+        return target
+    preset = presets.load(target)
+    shell.build(preset, blender_scene, collection)
+    naming.assert_contract(collection, preset)
+    return "shell"
+
+
 def main(argv):
-    from . import export, naming, presets, scene, shell
+    from . import assemblies, export, naming, presets, preview, scene, shell
 
     args = _parse(argv)
-    targets = presets.available_ids() if args.target == "all" else [args.target]
     reports = {}
-    for target in targets:
-        preset = presets.load(target)
+    for target in _targets(args.target, presets, naming):
         blender_scene, collection = scene.prepare()
-        shell.build(preset, blender_scene, collection)
-        naming.assert_contract(collection, preset)
-        path = export.export_glb(blender_scene, collection, Path(args.out) / f"{preset.id}.glb")
-        reports[preset.id] = export.describe_glb(path)
-        print(f"[twines-gen] {preset.id}: contract OK, exported {path}")
+        kind = _build(target, blender_scene, collection, presets, naming, shell, assemblies)
+        path = export.export_glb(blender_scene, collection, Path(args.out) / f"{target}.glb")
+        reports[target] = export.describe_glb(path)
+        print(f"[twines-gen] {target}: contract OK, exported {path}")
+        if args.screenshots:
+            for image in preview.render_views(blender_scene, collection, kind, args.screenshots, target):
+                print(f"[twines-gen] {target}: screenshot {image}")
     print("[twines-gen] report " + json.dumps(reports, indent=2))
     return reports

@@ -17,6 +17,11 @@ ROLES = {
     "metal-cast": ((0.62, 0.65, 0.7, 1.0), 1.0, 0.38, 1.0, 0.0),
     "plastic-black": ((0.05, 0.05, 0.055, 1.0), 0.0, 0.6, 1.0, 0.0),
     "lens": ((0.95, 0.9, 0.75, 1.0), 0.0, 0.15, 1.0, 1.0),
+    # Roles used by the system assemblies so their parts read apart in a screenshot. None is red, yellow or
+    # green: those hues carry the maintenance status in the app and must not be confused with the base color.
+    "fluid-cyan": ((0.35, 0.75, 0.9, 1.0), 0.0, 0.3, 1.0, 0.0),
+    "fluid-blue": ((0.1, 0.42, 0.85, 1.0), 0.0, 0.3, 1.0, 0.0),
+    "plastic-gray": ((0.36, 0.38, 0.4, 1.0), 0.0, 0.55, 1.0, 0.0),
 }
 
 

@@ -1,6 +1,10 @@
 """The dedicated ``twines-gen`` scene: the generator never touches any other scene or collection."""
 
+import math
+
 import bpy
+
+from . import materials
 
 SCENE_NAME = "twines-gen"
 COLLECTION_NAME = "twines-gen"
@@ -39,3 +43,21 @@ def new_object(collection, name, data=None, parent=None):
     if parent is not None:
         obj.parent = parent
     return obj
+
+
+def mesh_object(collection, name, bm, role, parent=None):
+    """Turn ``bm`` into a mesh object with one material (``role``), so it exports as one primitive."""
+    for face in bm.faces:
+        face.material_index = 0
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(materials.get(role))
+    return new_object(collection, name, mesh, parent)
+
+
+def soften(obj, width=0.012):
+    """Bevel hard edges and weight the normals; the exporter applies both (``export_apply``)."""
+    bevel = obj.modifiers.new("bevel", "BEVEL")
+    bevel.width, bevel.segments, bevel.limit_method, bevel.angle_limit = width, 2, "ANGLE", math.radians(30)
+    obj.modifiers.new("weighted-normal", "WEIGHTED_NORMAL").keep_sharp = True
