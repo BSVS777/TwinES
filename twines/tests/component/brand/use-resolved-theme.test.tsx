@@ -1,6 +1,24 @@
-import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useResolvedTheme } from "@/components/brand/theme/useResolvedTheme";
+import { Vehicle3D } from "@/components/vehicle-health/Vehicle3D";
+import { PART_ROWS } from "../vehicle-health/fixtures";
+import { stubMatchMedia } from "../vehicle-health/match-media";
+
+// jsdom has no WebGL: the canvas and the scene are replaced by elements that expose what Vehicle3D
+// hands the scene, which is the only thing the wiring test needs.
+vi.mock("@react-three/fiber", () => ({
+  Canvas: ({ children }: { children: React.ReactNode }) => <div data-testid="canvas">{children}</div>,
+}));
+
+vi.mock("@react-three/drei", () => ({
+  Html: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  OrbitControls: () => null,
+}));
+
+vi.mock("@/components/vehicle-health/VehicleScene", () => ({
+  VehicleScene: ({ theme }: { theme?: string }) => <div data-testid="vehicle-scene" data-theme-prop={theme ?? "none"} />,
+}));
 
 const root = document.documentElement;
 
@@ -53,5 +71,19 @@ describe("useResolvedTheme", () => {
     await setTheme("dark");
 
     expect(result.current).toBe("light");
+  });
+});
+
+describe("Vehicle3D theme wiring", () => {
+  it("THEME-08 gives the scene the resolved theme and follows it", async () => {
+    stubMatchMedia(false);
+    root.setAttribute("data-theme", "light");
+    render(<Vehicle3D bodyType="sedan" parts={PART_ROWS} selectedPartId={null} onSelect={() => undefined} />);
+    expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-theme-prop", "light");
+
+    await setTheme("dark");
+
+    expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-theme-prop", "dark");
+    vi.unstubAllGlobals();
   });
 });

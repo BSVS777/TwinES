@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
+import { useResolvedTheme } from "@/components/brand/theme/useResolvedTheme";
 import { getBodyModel } from "./models";
 import { STATUS_LABEL } from "./part-rows";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
@@ -23,6 +24,7 @@ const AUTO_ROTATE_SPEED = 0.8;
  */
 export function Vehicle3D({ bodyType, parts, selectedPartId, onSelect }: VehicleVisualProps) {
   const reducedMotion = usePrefersReducedMotion();
+  const theme = useResolvedTheme();
   const model = getBodyModel(bodyType);
   const autoRotate = selectedPartId === null && !reducedMotion;
 
@@ -36,7 +38,7 @@ export function Vehicle3D({ bodyType, parts, selectedPartId, onSelect }: Vehicle
     <div ref={setStage} className={styles.stage} role="group" aria-label="Vehicle 3D model">
       {portal && (
         <Canvas camera={CAMERA} dpr={[1, 2]}>
-          <VehicleScene model={model} parts={parts} selectedPartId={selectedPartId} onSelect={onSelect} />
+          <VehicleScene model={model} parts={parts} selectedPartId={selectedPartId} onSelect={onSelect} theme={theme} />
           {parts.map((part) => {
             const label = `${part.name}: ${STATUS_LABEL[part.status]}`;
             return (

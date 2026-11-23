@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/brand/ThemeToggle";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import styles from "./app-shell.module.css";
 
@@ -17,6 +18,7 @@ export function AppShell({ email, children }: AppShellProps) {
           TwinES
         </Link>
         <div className={styles.account}>
+          <ThemeToggle />
           <span className={styles.email}>{email}</span>
           <SignOutButton />
         </div>

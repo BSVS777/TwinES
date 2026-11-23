@@ -11,7 +11,7 @@ interface VehicleSceneProps {
   parts: readonly PartRow[];
   selectedPartId: PartId | null;
   onSelect: (partId: PartId) => void;
-  /** Which token set colors the scene; the active theme is wired in by the container. */
+  /** Which token set colors the scene; Vehicle3D passes the resolved theme. */
   theme?: ResolvedTheme;
 }
 

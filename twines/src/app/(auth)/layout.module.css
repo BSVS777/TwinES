@@ -5,6 +5,12 @@
   padding: 1.5rem;
 }
 
+.theme {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
 .card {
   width: 100%;
   max-width: 24rem;

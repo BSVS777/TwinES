@@ -5,15 +5,16 @@ import { DARK_QUERY, parseStoredPreference, resolveTheme, THEME_STORAGE_KEY } fr
 export const THEME_CHANGE_EVENT = "twines:theme-change";
 
 /**
- * Browser-only. The last choice made in this page view. It is the fallback when storage is
- * blocked, so the toggle and the page still agree for the current view (THEME-18).
+ * Browser-only. The last preference read from or written to storage in this page view. It is the
+ * fallback when storage becomes unreadable, so the toggle and the page still agree (THEME-18).
  */
 let remembered: ThemePreference = "system";
 
 /** The stored preference; "system" when nothing valid is stored or storage cannot be read. */
 export function readPreference(): ThemePreference {
   try {
-    return parseStoredPreference(window.localStorage.getItem(THEME_STORAGE_KEY));
+    remembered = parseStoredPreference(window.localStorage.getItem(THEME_STORAGE_KEY));
+    return remembered;
   } catch {
     return remembered;
   }
