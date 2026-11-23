@@ -1,5 +1,6 @@
 "use client";
 
+import { SCENE_TOKENS, type ResolvedTheme } from "@/components/brand/theme/scene-tokens";
 import { hotspotAppearance } from "./status-colors";
 import type { BodyModel } from "./models";
 import type { PartRow } from "./part-rows";
@@ -10,12 +11,10 @@ interface VehicleSceneProps {
   parts: readonly PartRow[];
   selectedPartId: PartId | null;
   onSelect: (partId: PartId) => void;
+  /** Which token set colors the scene; the active theme is wired in by the container. */
+  theme?: ResolvedTheme;
 }
 
-const BODY_COLOR = "#9ca3af";
-const CABIN_COLOR = "#cbd5e1";
-const WHEEL_COLOR = "#1f2937";
-const GROUND_COLOR = "#e5e7eb";
 const HOTSPOT_RADIUS = 0.11;
 
 /**
@@ -23,7 +22,8 @@ const HOTSPOT_RADIUS = 0.11;
  * cylinders, and one colored sphere per part. The buttons that make the spheres reachable by
  * keyboard are added by Vehicle3D, so this file is pure rendering.
  */
-export function VehicleScene({ model, parts, selectedPartId, onSelect }: VehicleSceneProps) {
+export function VehicleScene({ model, parts, selectedPartId, onSelect, theme = "light" }: VehicleSceneProps) {
+  const colors = SCENE_TOKENS[theme];
   return (
     <>
       <ambientLight intensity={0.7} />
@@ -32,22 +32,22 @@ export function VehicleScene({ model, parts, selectedPartId, onSelect }: Vehicle
 
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[4.5, 48]} />
-        <meshStandardMaterial color={GROUND_COLOR} />
+        <meshStandardMaterial color={colors.ground} />
       </mesh>
 
       <mesh position={[...model.body.position]}>
         <boxGeometry args={[...model.body.size]} />
-        <meshStandardMaterial color={BODY_COLOR} />
+        <meshStandardMaterial color={colors.body} />
       </mesh>
       <mesh position={[...model.cabin.position]}>
         <boxGeometry args={[...model.cabin.size]} />
-        <meshStandardMaterial color={CABIN_COLOR} />
+        <meshStandardMaterial color={colors.cabin} />
       </mesh>
 
       {model.wheels.map((wheel) => (
         <mesh key={wheel.join(",")} position={[...wheel]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[model.wheelRadius, model.wheelRadius, model.wheelWidth, 24]} />
-          <meshStandardMaterial color={WHEEL_COLOR} />
+          <meshStandardMaterial color={colors.wheel} />
         </mesh>
       ))}
 

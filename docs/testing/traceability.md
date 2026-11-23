@@ -73,6 +73,16 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | VIEW-07 | - | - | x | x | x |
 | VIEW-08 | - | - | x | x | - |
 | VIEW-09 | - | - | x | x | - |
+| THEME-02 | x | - | - | - | - |
+| THEME-03 | x | - | - | - | - |
+| THEME-04 | x | - | - | - | - |
+| THEME-24 | x | - | - | - | - |
+| THEME-26 | x | - | - | - | - |
+| THEME-27 | x | - | - | - | - |
+| THEME-28 | x | - | - | - | - |
+| THEME-29 | x | - | - | - | - |
+| THEME-30 | x | - | - | - | - |
+| THEME-31 | x | - | - | - | - |
 
 ## User authentication and authorization (AUTH)
 
@@ -157,6 +167,23 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | VIEW-07 | Reduced motion | - | - | `component/vehicle-health/prefers-reduced-motion.test.tsx`: is true when the system prefers reduced motion<br>`component/vehicle-health/vehicle-3d.test.tsx`: does not auto-rotate when the system prefers reduced motion; stops rotating if the preference turns on while the page is open<br>`component/vehicle-health/vehicle-health-with-model.test.tsx`: renders the model without auto-rotation when reduced motion is preferred | `e2e/health-view.spec.ts`: with reduced motion the model is shown without auto-rotation | [M-5](manual-tests.md#m-5) |
 | VIEW-08 | Technician sees the service action | - | - | `component/vehicle-health/part-detail-panel.test.tsx`: service action<br>`component/vehicle-health/vehicle-health-view.test.tsx`: offers Mark as serviced to a technician, prefilled with the vehicle's mileage, and reports the selected part | `e2e/technician.spec.ts`: a technician sees Mark as serviced for the selected part | - |
 | VIEW-09 | Owner does not see the service action | - | - | `component/vehicle-health/part-detail-panel.test.tsx`: never shows Mark as serviced to an owner, even when a callback is given<br>`component/vehicle-health/vehicle-health-view.test.tsx`: never shows Mark as serviced to an owner<br>`component/vehicle-health/vehicle-health-with-model.test.tsx`: offers no action without a service vehicle | `e2e/technician.spec.ts`: an owner does not see Mark as serviced | - |
+
+## Brand and theme (THEME)
+
+Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/brand-theme/spec.md`. The token tests parse `twines/src/app/globals.css` with the resolver in `twines/tests/support/css-tokens.ts` (it follows `var()` chains and picks the `light-dark()` branch of each theme), so they check the shipped values, not a copy. THEME-01 and the rendered half of THEME-30 arrive with the literal replacement. The remaining THEME scenarios are added as their changes land.
+
+| ID | Scenario | Unit | Integration | Component | E2E | Manual |
+|----|----------|------|-------------|-----------|-----|--------|
+| THEME-02 | Token set is complete in both themes | `unit/brand/design-tokens.test.ts`: holds every required token; declares each semantic token once, with a light and a dark value; resolves every semantic token to a non-empty color in the %s theme; light and dark define exactly the same semantic token names; palette primitives are plain hex values | - | - | - | - |
+| THEME-03 | 3D mirror matches the CSS tokens | `unit/components/status-colors-3d.test.ts`: every SCENE_TOKENS entry equals the CSS token it names in the %s theme; finds no problem between the real mirror and the real CSS; every mirrored CSS token has a mirror entry; detects drift (fixtures): accepts a mirror that equals the CSS, fails a mirror entry whose CSS token does not exist, fails a CSS token marked as mirrored without a mirror entry, fails a value that differs from the CSS in one theme | - | - | - | - |
+| THEME-04 | Accent does not overlap the status hues | `unit/brand/design-tokens.test.ts`: the %s accent differs from every status hue by at least 30 degrees; the %s accent keeps the design target of %s degrees from the status hues | - | - | - | - |
+| THEME-24 | Status color values do not change with the theme | `unit/brand/design-tokens.test.ts`: are plain hex declarations, never inside light-dark(); the %s status color is identical in both themes and equals the 3D mirror; keeps the status values the product owner approved | - | - | - | - |
+| THEME-26 | Text pairs meet AA in light | `unit/brand/design-tokens.test.ts`: %s on %s is at least 4.5:1; large text %s on %s is at least 3:1 (light theme) | - | - | - | - |
+| THEME-27 | Text pairs meet AA in dark | `unit/brand/design-tokens.test.ts`: %s on %s is at least 4.5:1; large text %s on %s is at least 3:1 (dark theme) | - | - | - | - |
+| THEME-28 | UI component and focus contrast in both themes | `unit/brand/design-tokens.test.ts`: the input border and button boundary are at least 3:1 on their surface in %s; the focus indicator is at least 3:1 on the page and surface colors in %s | - | - | - | - |
+| THEME-29 | Status text pairs keep AA | `unit/brand/design-tokens.test.ts`: text on each status color is at least 4.5:1 in %s | - | - | - | - |
+| THEME-30 | Dark mode status swatches have a compliant ring | `unit/brand/design-tokens.test.ts`: premise: the Red swatch is below 3:1 against the dark surface, so a ring is required; the ring token is at least 3:1 against the dark surface; the ring token is also at least 3:1 against the light surface, because the ring is used in both themes; a compliant ring exists for the %s surface (token half; the rendered ring is covered when the literals are replaced) | - | - | - | - |
+| THEME-31 | Ring cannot reach the threshold | `unit/brand/design-tokens.test.ts`: finds no ring on a surface where no candidate reaches 3:1; reports that situation as a failure that leaves the status colors to the product owner; returns the first compliant candidate when one exists; never lets a failing ring change the status colors | - | - | - | - |
 
 ## Notes
 

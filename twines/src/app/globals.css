@@ -1,6 +1,102 @@
+/* Design tokens, two layers.
+   1. Primitives: the raw palette, plain hex, never used directly by components.
+   2. Semantic tokens: what components read. Each one is written once as light-dark(light, dark),
+      so the two themes cannot drift apart. The theme is only `color-scheme`: with no attribute it
+      follows the OS, and `data-theme` on <html> overrides it.
+   Tokens named --scene-* are mirrored in TypeScript for the 3D scene
+   (src/components/brand/theme/scene-tokens.ts); a test keeps the two in step. */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink-0: #ffffff;
+  --ink-50: #f5f7fa;
+  --ink-100: #e8ecf2;
+  --ink-200: #d3dae4;
+  --ink-300: #aeb8c7;
+  --ink-400: #7d8a9e;
+  --ink-500: #5a677b;
+  --ink-600: #445064;
+  --ink-700: #2f3a4c;
+  --ink-800: #1c2536;
+  --ink-900: #121926;
+  --ink-950: #0a0f19;
+
+  --cobalt-50: #eff4ff;
+  --cobalt-300: #8aabff;
+  --cobalt-400: #6b92f5;
+  --cobalt-500: #4a73e6;
+  --cobalt-600: #2a56d1;
+  --cobalt-700: #1f43a8;
+  --cobalt-900: #172554;
+
+  /* Error and success feedback; separate from the part status colors below. */
+  --rose-50: #fef3f2;
+  --rose-200: #fecdca;
+  --rose-400: #f97066;
+  --rose-700: #b42318;
+  --rose-800: #912018;
+  --rose-950: #55160c;
+  --mint-50: #ecfdf3;
+  --mint-200: #a6f4c5;
+  --mint-400: #47cd89;
+  --mint-700: #067647;
+  --mint-800: #054f31;
+  --mint-950: #053321;
+}
+
+:root {
+  --color-bg: light-dark(var(--ink-50), var(--ink-950));
+  --color-surface: light-dark(var(--ink-0), var(--ink-900));
+  --color-surface-subtle: light-dark(var(--ink-50), var(--ink-800));
+  --color-text: light-dark(var(--ink-900), var(--ink-50));
+  --color-text-muted: light-dark(var(--ink-600), var(--ink-300));
+
+  --color-accent: light-dark(var(--cobalt-600), var(--cobalt-300));
+  --color-accent-hover: light-dark(var(--cobalt-700), var(--cobalt-400));
+  --color-accent-subtle: light-dark(var(--cobalt-50), var(--cobalt-900));
+  --color-on-accent: light-dark(var(--ink-0), var(--ink-950));
+
+  /* Decorative separators are not a 3:1 boundary; inputs and buttons use border-strong. */
+  --color-border: light-dark(var(--ink-200), var(--ink-700));
+  --color-border-strong: light-dark(var(--ink-500), var(--ink-400));
+  --color-focus: light-dark(var(--cobalt-600), var(--cobalt-300));
+
+  --color-danger: light-dark(var(--rose-700), var(--rose-400));
+  --color-on-danger: light-dark(var(--ink-0), var(--ink-950));
+  --color-danger-subtle: light-dark(var(--rose-50), var(--rose-950));
+  --color-danger-subtle-text: light-dark(var(--rose-800), var(--rose-200));
+  --color-success: light-dark(var(--mint-700), var(--mint-400));
+  --color-success-subtle: light-dark(var(--mint-50), var(--mint-950));
+  --color-success-subtle-text: light-dark(var(--mint-800), var(--mint-200));
+
+  /* Ring around every status swatch. The status colors are fixed across themes and some fall
+     below 3:1 on a surface (Red on dark), so the ring carries the boundary contrast. */
+  --status-swatch-ring: light-dark(var(--ink-600), var(--ink-200));
+
+  /* Mirrored in TypeScript for three.js materials. */
+  --scene-ground: light-dark(var(--ink-100), var(--ink-800));
+  --scene-shadow: light-dark(var(--ink-900), var(--ink-950));
+  --scene-ghost-tint: light-dark(var(--ink-300), var(--ink-500));
+  --scene-outline: light-dark(var(--cobalt-600), var(--cobalt-300));
+  --scene-hotspot-ring: light-dark(var(--ink-0), var(--ink-50));
+  --scene-body: light-dark(var(--ink-300), var(--ink-500));
+  --scene-cabin: light-dark(var(--ink-200), var(--ink-400));
+  --scene-wheel: light-dark(var(--ink-800), var(--ink-950));
+
+  /* Legacy names, still read by StatusBadge and VehicleDiagram2D until the literal replacement. */
+  --background: light-dark(var(--ink-50), var(--ink-950));
+  --foreground: light-dark(var(--ink-900), var(--ink-50));
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
@@ -9,13 +105,20 @@
 
 body {
   margin: 0;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif);
 }
 
-/* Part status colors, defined once. Each *-text color is the one to use for text on its status
-   color and meets WCAG AA contrast (4.5:1); status is always also written out as text. */
+/* Numbers in columns line up. */
+table,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Part status colors, defined once. Plain hex, outside light-dark(): they are identical in both
+   themes by construction. Each *-text color is the one to use for text on its status color and
+   meets WCAG AA contrast (4.5:1); status is always also written out as text. */
 :root {
   --status-green: #2e7d32;
   --status-green-text: #ffffff;
