@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
+import { MAX_DISTANCE, MIN_DISTANCE, OVERVIEW_TARGET, overviewDistance, overviewPosition } from "./overview-framing";
 
 /** A full turn in 75 seconds, the speed the orbit controls had (`autoRotateSpeed` 0.8). */
 export const AUTO_ROTATE_RAD_PER_SEC = (2 * Math.PI) / 75;
-
-/** The overview pose: the camera position, then the point it looks at. */
-const OVERVIEW = { position: [5, 2.8, 5], target: [0, 0.9, 0] } as const;
 
 /** A stalled frame (a background tab, a long task) must not make the model jump when it resumes. */
 const MAX_FRAME_SECONDS = 0.1;
@@ -32,12 +30,22 @@ interface CameraRigProps {
 export function CameraRig({ autoRotate }: CameraRigProps) {
   const controls = useRef<CameraControlsImpl>(null);
   const dragging = useRef(false);
+  const placed = useRef(false);
+  const touched = useRef(false);
+  const distance = useThree((state) => overviewDistance(state.size.width / state.size.height));
 
+  // The first run places the camera. A later run (the stage was resized) only changes the distance, so the
+  // azimuth the auto-rotation has reached is kept, and never once the user has taken the camera.
   useEffect(() => {
-    const [x, y, z] = OVERVIEW.position;
-    const [tx, ty, tz] = OVERVIEW.target;
-    controls.current?.setLookAt(x, y, z, tx, ty, tz, false);
-  }, []);
+    if (!placed.current) {
+      const [x, y, z] = overviewPosition(distance);
+      const [tx, ty, tz] = OVERVIEW_TARGET;
+      controls.current?.setLookAt(x, y, z, tx, ty, tz, false);
+      placed.current = true;
+    } else if (!touched.current) {
+      controls.current?.dollyTo(distance, false);
+    }
+  }, [distance]);
 
   useFrame((_, delta) => {
     if (!autoRotate || dragging.current) return;
@@ -48,13 +56,14 @@ export function CameraRig({ autoRotate }: CameraRigProps) {
     <CameraControls
       ref={controls}
       makeDefault
-      minDistance={4}
-      maxDistance={12}
+      minDistance={MIN_DISTANCE}
+      maxDistance={MAX_DISTANCE}
       maxPolarAngle={Math.PI / 2 - 0.05}
       smoothTime={0.35}
       mouseButtons={MOUSE_BUTTONS}
       touches={TOUCHES}
       onControlStart={() => {
+        touched.current = true;
         dragging.current = true;
       }}
       onControlEnd={() => {

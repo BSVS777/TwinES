@@ -13,6 +13,7 @@ import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import type { VehicleVisualProps } from "./vehicle-visual";
 import { VehicleScene } from "./VehicleScene";
 import { CameraRig } from "./three/CameraRig";
+import { VERTICAL_FOV, overviewDistance, overviewPosition } from "./three/overview-framing";
 import { GlbVehicle } from "./three/GlbVehicle";
 import { Hotspots, type HotspotSpec } from "./three/Hotspots";
 import { ModelErrorBoundary } from "./three/ModelErrorBoundary";
@@ -20,7 +21,7 @@ import { SceneLighting } from "./three/SceneLighting";
 import { useVehicleAssets } from "./three/useVehicleAssets";
 import styles from "./Vehicle3D.module.css";
 
-const CAMERA = { position: [5, 2.8, 5] as [number, number, number], fov: 40 };
+const CAMERA = { position: overviewPosition(overviewDistance(1.6)), fov: VERTICAL_FOV };
 const NO_URLS: readonly string[] = [];
 
 interface Vehicle3DProps extends VehicleVisualProps {
