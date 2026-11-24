@@ -94,6 +94,7 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | ASSET-02 | x | - | - | - | - |
 | ASSET-03 | x | - | - | - | - |
 | ASSET-05 | x | - | - | - | - |
+| ASSET-06 | x | - | - | - | - |
 | ASSET-08 | x | - | - | - | - |
 | ASSET-09 | x | - | - | - | - |
 | ASSET-10 | x | - | - | - | - |
@@ -102,7 +103,27 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | ASSET-13 | x | - | - | - | - |
 | ASSET-14 | x | - | - | - | - |
 | ASSET-18 | x | - | - | - | - |
+| ASSET-19 | x | - | - | - | - |
+| ASSET-20 | x | - | - | - | - |
+| ASSET-21 | x | - | - | - | - |
+| ASSET-22 | x | - | - | - | - |
+| ASSET-23 | x | - | - | - | - |
+| ASSET-24 | x | - | - | - | - |
+| ASSET-25 | x | - | - | - | - |
+| ASSET-26 | x | - | - | - | - |
+| ASSET-27 | x | - | - | - | - |
+| ASSET-28 | x | - | - | - | - |
+| ASSET-29 | x | - | - | - | - |
+| ASSET-30 | x | - | - | - | - |
+| ASSET-31 | x | - | - | - | - |
+| ASSET-32 | x | - | - | - | - |
+| ASSET-33 | x | - | - | - | - |
+| ASSET-34 | x | - | - | - | - |
 | ASSET-35 | x | - | - | - | - |
+| ASSET-37 | x | - | - | - | - |
+| ASSET-39 | x | - | - | - | - |
+| ASSET-40 | x | - | - | - | - |
+| ASSET-41 | x | - | - | - | - |
 
 ## User authentication and authorization (AUTH)
 
@@ -215,13 +236,14 @@ Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/brand-theme/spec.
 
 ## Vehicle 3D assets (ASSET)
 
-Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/vehicle-3d-assets/spec.md`. The manifest rules run as pure functions in `twines/tests/support/manifest-integrity.ts`, on fixture manifests built to break each rule and on the production manifest; the fixtures live in `twines/tests/support/asset-fixtures.ts`. Checks that read the manifest's shells are vacuous until the first shell lands (PR 9). Rows for ASSET-01, 04, 06, 07 and 15 to 41 are added with the tests that prove them.
+Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/vehicle-3d-assets/spec.md`. The manifest rules run as pure functions in `twines/tests/support/manifest-integrity.ts`, on fixture manifests built to break each rule and on the production manifest; the fixtures live in `twines/tests/support/asset-fixtures.ts`. Checks that read the manifest's shells are vacuous until the first shell lands (PR 9). The contract rules run in `twines/scripts/assets/contract.ts` over in-memory GLBs built by `twines/tests/support/glb-fixtures.ts`, so no binary file is committed. Rows for ASSET-01, 04, 07, 15, 16, 17, 36 and 38 are added with the tests that prove them.
 
 | ID | Scenario | Unit | Integration | Component | E2E | Manual |
 |----|----------|------|-------------|-----------|-----|--------|
 | ASSET-02 | Every part is mapped exactly once | `unit/vehicle-assets/manifest-integrity.test.ts`: maps each of the 8 catalog parts to exactly one node and none outside the catalog; names every part node as part-<partId> and every assembly root as asm-<assemblyId>; reports a part that no assembly maps, a part mapped by two assemblies, a node that maps outside the catalog and one node name used for two parts | - | - | - | - |
 | ASSET-03 | Systems reference only catalog parts | `unit/vehicle-assets/manifest-integrity.test.ts`: declares systems that reference only catalog parts of their own assembly; reports a member that is not a catalog part, a member its assembly does not map, a part in two systems and a system without an existing assembly, a label or a focus anchor | - | - | - | - |
 | ASSET-05 | Every shell has a transform for every system | `unit/vehicle-assets/manifest-integrity.test.ts`: gives every shell a valid placement for every assembly; reports a shell without a placement, a transform that is not made of finite 3-vectors and a focusInstance outside the placement count; does not require a placement for an assembly that maps no part | - | - | - | - |
+| ASSET-06 | Manifest points to existing files | `unit/vehicle-assets/asset-contract.test.ts`: reports a file the manifest names that is not in the served models folder; expects the assembly files once the manifest has a shell, and not before; the committed repository finds every file the manifest names (vacuous until the first shell lands) | - | - | - | - |
 | ASSET-08 | Specific shell for an exact match | `unit/vehicle-assets/resolve-shell.test.ts`: selects the specific shell for an exact match; compares the manifest's own text with the same normalization | - | - | - | - |
 | ASSET-09 | Matching ignores case and whitespace | `unit/vehicle-assets/resolve-shell.test.ts`: ignores case, outer whitespace and repeated inner whitespace; turns %j into %j (`normalizeName`) | - | - | - | - |
 | ASSET-10 | Seeded vehicles with a specific shell | `unit/vehicle-assets/resolve-shell.test.ts`: gives the seeded vehicle %s its own specific shell (TWN-GRN, TWN-YLW, TWN-ORG, TWN-RED, read from `prisma/seed-data.ts`) | - | - | - | - |
@@ -230,7 +252,27 @@ Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/vehicle-3d-assets
 | ASSET-13 | Same model text, different body type | `unit/vehicle-assets/resolve-shell.test.ts`: uses the generic shell of the vehicle's body type when only make and model match | - | - | - | - |
 | ASSET-14 | Unknown vehicle by body type | `unit/vehicle-assets/resolve-shell.test.ts`: falls back to the generic %s shell for an unknown vehicle | - | - | - | - |
 | ASSET-18 | Emptied manifest | `unit/vehicle-assets/resolve-shell.test.ts`: returns null for an emptied manifest; returns null when the manifest has no shell for the body type; still resolves a specific shell when no generic shell of its body type exists (the component half arrives with the viewer container) | - | - | - | - |
-| ASSET-35 | One preset per shell | `unit/vehicle-assets/manifest-integrity.test.ts`: gives every shell exactly one preset (the preset-to-shell direction is enforced from the first shell on); reports a shell without a preset file, two presets for one shell and a preset for a shell that is not in the manifest<br>`unit/vehicle-assets/presets.test.ts`: every preset parses and its id equals the file name | - | - | - | - |
+| ASSET-19 | Engine-bay assembly nodes | `unit/vehicle-assets/asset-contract.test.ts`: accepts the engine-bay assembly with exactly the 6 part nodes; reports a seventh part node; accepts detail nodes next to the parts and reports a part that holds two primitives, no mesh or a child node | - | - | - | - |
+| ASSET-20 | Wheel and brake assembly nodes | `unit/vehicle-assets/asset-contract.test.ts`: accepts the wheel-brake assembly with the tires and brake pads nodes; reports an assembly that lost the brake pads; labels the part geometry rule of the wheel-brake assembly with its own scenario | - | - | - | - |
+| ASSET-21 | Shell nodes | `unit/vehicle-assets/asset-contract.test.ts`: accepts a shell with one fadeable root and the anchors the manifest declares; reports geometry outside the shell root, a root that is not at the top of the scene and an anchor whose position, rotation or scale differs from the manifest placement; accepts the opposite quaternion | - | - | - | - |
+| ASSET-22 | Missing node fails the check | `unit/vehicle-assets/asset-contract.test.ts`: names the file and the missing node (an anchor, a part, the shell root, an assembly root) | - | - | - | - |
+| ASSET-23 | Unexpected or renamed node fails the check | `unit/vehicle-assets/asset-contract.test.ts`: names an unexpected node, a duplicated node name and a node carrying a .001 style suffix | - | - | - | - |
+| ASSET-24 | Shell within budget | `unit/vehicle-assets/asset-contract.test.ts`: passes a shell with 80,000 triangles and 2.0 MB and a shell exactly at both limits | - | - | - | - |
+| ASSET-25 | Shell over the triangle budget | `unit/vehicle-assets/asset-contract.test.ts`: reports 100,001 triangles with the limit; counts triangles from the index count divided by 3, ignores other primitive modes and counts the vertices of a primitive with no index buffer | - | - | - | - |
+| ASSET-26 | Shell over the size budget | `unit/vehicle-assets/asset-contract.test.ts`: reports a shell over 2.5 MB with the size and the limit | - | - | - | - |
+| ASSET-27 | Assembly over the size budget | `unit/vehicle-assets/asset-contract.test.ts`: reports an assembly over 1 MB with the size and the limit; does not apply the triangle budget to an assembly | - | - | - | - |
+| ASSET-28 | Unsupported extension | `unit/vehicle-assets/asset-contract.test.ts`: names an unsupported extension; rejects Draco and says why | - | - | - | - |
+| ASSET-29 | Names contain no brand | `unit/vehicle-assets/asset-contract.test.ts`: names the file and the node, mesh, material or texture name that contains a brand; finds make and model names of the manifest and of the manufacturer list, and nothing inside another word | - | - | - | - |
+| ASSET-30 | No embedded images | `unit/vehicle-assets/asset-contract.test.ts`: reports a texture that the provenance record does not list; accepts a texture listed with its source and licence; reports a listed texture without a source or a licence | - | - | - | - |
+| ASSET-31 | Declaration present | `unit/vehicle-assets/asset-contract.test.ts`: reports a record without the no-logos declaration | - | - | - | - |
+| ASSET-32 | Every GLB has a complete record | `unit/vehicle-assets/asset-contract.test.ts`: accepts a complete record and names every missing field of an incomplete one; checks the origin of a third-party record | - | - | - | - |
+| ASSET-33 | Orphan record or missing record | `unit/vehicle-assets/asset-contract.test.ts`: names a GLB that has no entry; names an entry whose GLB does not exist; reports two entries for one GLB | - | - | - | - |
+| ASSET-34 | Licence is permissive and free | `unit/vehicle-assets/asset-contract.test.ts`: reports a licence outside the allow-list; accepts a third-party entry under CC0; reports an entry that comes from a paid service | - | - | - | - |
+| ASSET-35 | One preset per shell | `unit/vehicle-assets/manifest-integrity.test.ts`: gives every shell exactly one preset (the preset-to-shell direction is enforced from the first shell on); reports a shell without a preset file, two presets for one shell and a preset for a shell that is not in the manifest<br>`unit/vehicle-assets/asset-contract.test.ts`: reports a generated asset whose preset has no file<br>`unit/vehicle-assets/presets.test.ts`: every preset parses and its id equals the file name | - | - | - | - |
+| ASSET-37 | Raw exports are not committed | `unit/vehicle-assets/asset-contract.test.ts`: accepts a rule for the raw export folder in any of the usual spellings; reports a repository that does not ignore it (no rule, a comment, a later negation, another folder); the repository `.gitignore` holds the rule | - | - | - | - |
+| ASSET-39 | Clean repository passes | `unit/vehicle-assets/asset-contract.test.ts`: a conforming fixture repository passes with no violation; the committed repository passes and reports the files it checked; loads the manifest, the GLBs (meshopt-compressed), the record, the presets and the `.gitignore` from a repository folder<br>`unit/vehicle-assets/asset-check.test.ts`: prints the files it checked and exits 0 | - | - | - | - |
+| ASSET-40 | All violations reported together | `unit/vehicle-assets/asset-contract.test.ts`: reports an oversized GLB and a GLB with a missing node together, each with its file and rule; formats every violation with its file, rule and detail<br>`unit/vehicle-assets/asset-check.test.ts`: prints every violation with its file and rule and exits 1 | - | - | - | - |
+| ASSET-41 | Runs in the standard test run | `unit/vehicle-assets/asset-contract.test.ts`: runs inside the standard test run (the unit project of `npm test`), with no Blender, no browser and no graphics context | - | - | - | - |
 
 ## Notes
 
