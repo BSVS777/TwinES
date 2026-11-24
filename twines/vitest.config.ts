@@ -42,8 +42,16 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       // Only the framework-free layers are measured; UI and adapters are covered by
-      // component and end-to-end tests instead.
-      include: ["src/domain/**", "src/application/**"],
+      // component and end-to-end tests instead. The pure modules of the 3D assets, the drill-down
+      // and the theme preference, and the asset scripts, carry rules and are measured too.
+      include: [
+        "src/domain/**",
+        "src/application/**",
+        "src/components/vehicle-health/assets/**/*.ts",
+        "src/components/vehicle-health/drill-down/**/*.ts",
+        "src/components/brand/theme/theme-preference.ts",
+        "scripts/assets/**/*.ts",
+      ],
       // Thresholds are always enforced. They do not fail while those folders are still empty
       // because there is nothing to measure (the report is 0 of 0 and does not fail), and they
       // start gating as soon as the first domain or application file lands.

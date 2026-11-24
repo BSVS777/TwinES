@@ -73,6 +73,7 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | VIEW-07 | - | - | x | x | x |
 | VIEW-08 | - | - | x | x | - |
 | VIEW-09 | - | - | x | x | - |
+| VIEW-10 | x | - | - | - | - |
 | THEME-01 | x | - | - | - | - |
 | THEME-02 | x | - | - | - | - |
 | THEME-03 | x | - | - | - | - |
@@ -90,6 +91,18 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | THEME-35 | x | - | - | x | - |
 | THEME-36 | - | - | - | x | - |
 | THEME-37 | - | - | - | x | - |
+| ASSET-02 | x | - | - | - | - |
+| ASSET-03 | x | - | - | - | - |
+| ASSET-05 | x | - | - | - | - |
+| ASSET-08 | x | - | - | - | - |
+| ASSET-09 | x | - | - | - | - |
+| ASSET-10 | x | - | - | - | - |
+| ASSET-11 | x | - | - | - | - |
+| ASSET-12 | x | - | - | - | - |
+| ASSET-13 | x | - | - | - | - |
+| ASSET-14 | x | - | - | - | - |
+| ASSET-18 | x | - | - | - | - |
+| ASSET-35 | x | - | - | - | - |
 
 ## User authentication and authorization (AUTH)
 
@@ -174,6 +187,7 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | VIEW-07 | Reduced motion | - | - | `component/vehicle-health/prefers-reduced-motion.test.tsx`: is true when the system prefers reduced motion<br>`component/vehicle-health/vehicle-3d.test.tsx`: does not auto-rotate when the system prefers reduced motion; stops rotating if the preference turns on while the page is open<br>`component/vehicle-health/vehicle-health-with-model.test.tsx`: renders the model without auto-rotation when reduced motion is preferred | `e2e/health-view.spec.ts`: with reduced motion the model is shown without auto-rotation | [M-5](manual-tests.md#m-5) |
 | VIEW-08 | Technician sees the service action | - | - | `component/vehicle-health/part-detail-panel.test.tsx`: service action<br>`component/vehicle-health/vehicle-health-view.test.tsx`: offers Mark as serviced to a technician, prefilled with the vehicle's mileage, and reports the selected part | `e2e/technician.spec.ts`: a technician sees Mark as serviced for the selected part | - |
 | VIEW-09 | Owner does not see the service action | - | - | `component/vehicle-health/part-detail-panel.test.tsx`: never shows Mark as serviced to an owner, even when a callback is given<br>`component/vehicle-health/vehicle-health-view.test.tsx`: never shows Mark as serviced to an owner<br>`component/vehicle-health/vehicle-health-with-model.test.tsx`: offers no action without a service vehicle | `e2e/technician.spec.ts`: an owner does not see Mark as serviced | - |
+| VIEW-10 | Part that belongs to no system | `unit/vehicle-assets/scene-layout.test.ts`: puts a part's hotspot at the assembly placement applied to the part's local anchor; reports the owning system of each part; gives a part that belongs to no system a direct zone on instance 0; makes every part loose when the manifest has no system | - | - | - | - |
 
 ## Brand and theme (THEME)
 
@@ -198,6 +212,25 @@ Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/brand-theme/spec.
 | THEME-35 | Site icon | `unit/brand/site-icon.test.ts`: the needle and the hub carry the `detail` class and a max-width media rule of at most 24 px hides it; the dark color scheme rule stays | - | - | `e2e/brand.spec.ts`: the SVG icon is served (200, image/svg+xml), every icon link in the head points to /icon.svg, and no request for /favicon.ico is made; the served icon renders without the needle and the hub at 16 and 24 px and with them at 32 px (pixel comparison against the icon with those shapes removed) | - |
 | THEME-36 | No third-party font requests | - | - | - | `e2e/brand.spec.ts`: every font file is requested from the application's own origin, at least one web font really loads, and no request of the page goes to another origin | - |
 | THEME-37 | Fallback text while loading | - | - | - | `e2e/brand.spec.ts`: with every font file blocked by `page.route`, the heading, the form fields and the button stay visible, the computed font stack ends in system fallbacks, no web font is loaded and the page does not overflow horizontally | - |
+
+## Vehicle 3D assets (ASSET)
+
+Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/vehicle-3d-assets/spec.md`. The manifest rules run as pure functions in `twines/tests/support/manifest-integrity.ts`, on fixture manifests built to break each rule and on the production manifest; the fixtures live in `twines/tests/support/asset-fixtures.ts`. Checks that read the manifest's shells are vacuous until the first shell lands (PR 9). Rows for ASSET-01, 04, 06, 07 and 15 to 41 are added with the tests that prove them.
+
+| ID | Scenario | Unit | Integration | Component | E2E | Manual |
+|----|----------|------|-------------|-----------|-----|--------|
+| ASSET-02 | Every part is mapped exactly once | `unit/vehicle-assets/manifest-integrity.test.ts`: maps each of the 8 catalog parts to exactly one node and none outside the catalog; names every part node as part-<partId> and every assembly root as asm-<assemblyId>; reports a part that no assembly maps, a part mapped by two assemblies, a node that maps outside the catalog and one node name used for two parts | - | - | - | - |
+| ASSET-03 | Systems reference only catalog parts | `unit/vehicle-assets/manifest-integrity.test.ts`: declares systems that reference only catalog parts of their own assembly; reports a member that is not a catalog part, a member its assembly does not map, a part in two systems and a system without an existing assembly, a label or a focus anchor | - | - | - | - |
+| ASSET-05 | Every shell has a transform for every system | `unit/vehicle-assets/manifest-integrity.test.ts`: gives every shell a valid placement for every assembly; reports a shell without a placement, a transform that is not made of finite 3-vectors and a focusInstance outside the placement count; does not require a placement for an assembly that maps no part | - | - | - | - |
+| ASSET-08 | Specific shell for an exact match | `unit/vehicle-assets/resolve-shell.test.ts`: selects the specific shell for an exact match; compares the manifest's own text with the same normalization | - | - | - | - |
+| ASSET-09 | Matching ignores case and whitespace | `unit/vehicle-assets/resolve-shell.test.ts`: ignores case, outer whitespace and repeated inner whitespace; turns %j into %j (`normalizeName`) | - | - | - | - |
+| ASSET-10 | Seeded vehicles with a specific shell | `unit/vehicle-assets/resolve-shell.test.ts`: gives the seeded vehicle %s its own specific shell (TWN-GRN, TWN-YLW, TWN-ORG, TWN-RED, read from `prisma/seed-data.ts`) | - | - | - | - |
+| ASSET-11 | Seeded vehicles without a specific shell | `unit/vehicle-assets/resolve-shell.test.ts`: gives Sentra the generic sedan shell and Rio the generic hatchback shell | - | - | - | - |
+| ASSET-12 | Same make, different model | `unit/vehicle-assets/resolve-shell.test.ts`: uses the generic shell for the same make with another model; does not use a specific shell for a vehicle that matches only the model | - | - | - | - |
+| ASSET-13 | Same model text, different body type | `unit/vehicle-assets/resolve-shell.test.ts`: uses the generic shell of the vehicle's body type when only make and model match | - | - | - | - |
+| ASSET-14 | Unknown vehicle by body type | `unit/vehicle-assets/resolve-shell.test.ts`: falls back to the generic %s shell for an unknown vehicle | - | - | - | - |
+| ASSET-18 | Emptied manifest | `unit/vehicle-assets/resolve-shell.test.ts`: returns null for an emptied manifest; returns null when the manifest has no shell for the body type; still resolves a specific shell when no generic shell of its body type exists (the component half arrives with the viewer container) | - | - | - | - |
+| ASSET-35 | One preset per shell | `unit/vehicle-assets/manifest-integrity.test.ts`: gives every shell exactly one preset (the preset-to-shell direction is enforced from the first shell on); reports a shell without a preset file, two presets for one shell and a preset for a shell that is not in the manifest<br>`unit/vehicle-assets/presets.test.ts`: every preset parses and its id equals the file name | - | - | - | - |
 
 ## Notes
 
