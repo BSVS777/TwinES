@@ -147,3 +147,36 @@ Look guards (RED first, then GREEN), run by the generator after the node contrac
 Honest reading of the result (my assessment, the verdict is the user's): the shell now reads as a deliberate compact sedan, not a toy: clean greenhouse with raked pillars and inset glass, a visible shoulder line, rounded leading edges, dark wheel wells, lamps and grille that follow the nose. It is stylized-clean rather than showroom-premium. Remaining weaknesses seen in the screenshots: a small pinched fold at the lower front and rear corners where the rounded profile meets the flank crease (cosmetic, visible only from the front three-quarter and rear views), the windshield and rear glass are chamfered octagons rather than smooth curves, there are no door seams, handles or mirrors, and the Workbench renders do not show the PBR materials, so the final judgment needs the app viewer (PR 11). No further iteration was run (the pass is capped at three renders).
 
 Deviations: (1) `shell-body` and `shell-cabin` are now open sheets produced by splitting the union, so a thin crisp seam (no bevel) runs along the beltline, which reads as a panel gap; (2) the glass material and every other role are unchanged, but the glass sheets now sit inside pockets of the paint, so the paint behind them shows through the alpha at 38%; if that reads too light in the app, raise the glass alpha in `materials.py` (no name or budget impact); (3) new generator modules `surface.py`, `greenhouse.py`, `fascia.py` and `looks.py`; the `loft.RING_POINTS` and edge-index constants went away because `loft.loft` now takes rings of any length.
+
+## Proportions pass (11.9)
+
+Date: 2026-11-24 | Branch: `feat/vpb-11-viewer-container` | Blender 5.2.3 LTS CLI | Generator `1.0.0` | Decision: the user's 2026-11-24 bounded pass after viewing the shell in the app (task 11.9).
+
+Why: in the viewer the Corolla read as a retro long-hood coupe (low pointed nose, cabin set back, flat hood), the glass read as opaque gray-blue panels, and the car filled only about half of the stage width.
+
+Screenshots, git-ignored, regenerate with `--screenshots`: shell renders `twines/tools/blender/out/screenshots/v3/`, `v3b/`, `v3c/` (Workbench, no PBR); the in-app renders (the ones that count for the glass and the framing) are in the scratchpad `viewer/v3/` folder named in the task 11.9 evidence.
+
+| Item | Before (4.10) | After (11.9) |
+|------|---------------|--------------|
+| Cowl (windshield base) x | 0.90 m (cabin front at 66.9% of the length from the tail) | 1.15 m (about 72%) |
+| Roof front and rear x | 0.20 and -0.95 | 0.30 and -0.90 (arched, peak 55% back from the rear end, 4 and 2.5 cm drops at the ends) |
+| Rear window base x | -1.50 | -1.55 |
+| Nose, hood, beltline, deck, tail heights | 0.64, 0.93, 0.95, 0.96, 0.80 | 0.74, 0.95, 0.97, 0.98, 0.84 |
+| B pillar x | -0.33 | -0.25 |
+| Engine-bay placement | `[1.0, 0.55, 0]` | `[1.4, 0.5, 0]` (under the shorter hood) |
+| Raw triangles and bytes | 11,532 and 225,408 | 8,216 and 178,124 |
+| Optimized bytes | 74,840 | 62,636 |
+| Glass material | base `(0.06, 0.09, 0.13)`, alpha 0.38, roughness 0.08, over paint | base `(0.025, 0.04, 0.06)`, alpha 0.8, roughness 0.04, over dark pockets |
+| Look guards | 5 | 8 (cab-forward, roof arch, dark glass interior added) |
+| Overview camera | position `(5, 2.8, 5)`, car about 50% of the stage width | same direction, distance from the stage aspect (5.66 on 476 by 298), car about 66% |
+
+What changed in the generator (all generic, the other six shells reuse it):
+
+- `loft.smooth`: a monotone cubic profile curve (no flat spot at every control point). The body top line and the roof use it, so the hood falls in one line from the cowl to the nose instead of stepping, and the roof is an arch (`ROOF_PEAK`, `ROOF_DROP`) instead of a flat slab.
+- `shell._body_top` derives the hood from the cowl position and the nose height, so a preset only moves the cowl and the nose to change the hood length.
+- The glass pockets are tagged with their own work slot and extracted into `shell-trim` (dark), so every window is tinted glass in front of a dark interior, with a dark bezel, not glass over paint.
+- Three new look guards in `looks.py`: the cabin front must be at least 72% of the length from the tail, the roof centre at least 15 mm above the mean of two probes near its ends, and every glass face backed by dark trim rather than paint.
+
+Finding about 4.10 (corrected here): the body/cabin split by material index never worked on Blender 5.2.3. Blender's boolean maps the operand's material slots by material identity, and both work slots held the same `paint` material, so the union put every face in slot 0, `shell-cabin` was an empty mesh (it still exported as a node) and the buried-faces guard passed vacuously. The work meshes now carry three distinct work materials (removed at the end of the build), so `shell-cabin` is a real mesh and that guard now checks something.
+
+Remaining weaknesses (my assessment, the verdict is the user's): a small facet fold under the front headlamp at the lower front corner (two attempts, scaling the corner radii and fading the flank crease at the ends, did not remove it and were reverted; the cause is probably the plan-width curve at the nose, not the radii), slight jags where the cabin emerges from the hood at the base of each A pillar, a flat paint wedge at the windshield base, and still no mirrors, door seams or handles.
