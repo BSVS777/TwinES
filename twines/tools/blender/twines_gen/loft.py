@@ -9,12 +9,6 @@ import bmesh
 from mathutils import Matrix
 
 ARC_SEGMENTS = 4
-RING_POINTS = 4 * (ARC_SEGMENTS + 1)
-# Index of the straight ring edge that starts at each side of the rounded cross-section.
-TOP_EDGE = ARC_SEGMENTS
-LEFT_EDGE = 2 * ARC_SEGMENTS + 1
-BOTTOM_EDGE = 3 * ARC_SEGMENTS + 2
-RIGHT_EDGE = RING_POINTS - 1
 
 
 def curve(x, points):
@@ -47,25 +41,59 @@ def ring(hw_bottom, hw_top, z0, z1, r_bottom, r_top):
     ]
 
 
+def body_ring(hw_bottom, hw_top, z0, z1, r_bottom, r_top, flank=(), crown=0.0):
+    """``ring`` plus character: extra points up both flanks and a crowned top.
+
+    ``flank`` is ``((t, dy), ...)`` with ``t`` rising from 0 (bottom of the flank) to 1 (top) and ``dy`` the
+    outward offset in metres at that height. ``crown`` raises the upper half toward the centre line.
+    """
+    base = ring(hw_bottom, hw_top, z0, z1, r_bottom, r_top)
+    per_corner = ARC_SEGMENTS + 1
+    rb = min(r_bottom, hw_bottom, (z1 - z0) / 2)
+    rt = min(r_top, hw_top, (z1 - z0) / 2)
+    foot, shoulder = z0 + rb, z1 - rt
+
+    def flank_point(t, dy, side):
+        return side * (hw_bottom + (hw_top - hw_bottom) * t + dy), foot + (shoulder - foot) * t
+
+    left = [flank_point(t, dy, -1) for t, dy in reversed(flank)]
+    right = [flank_point(t, dy, 1) for t, dy in flank]
+    points = base[:2 * per_corner] + left + base[2 * per_corner:] + right
+    if not crown:
+        return points
+    mid = (z0 + z1) / 2
+    return [
+        (y, z + crown * max(0.0, (z - mid) / (z1 - mid)) * max(0.0, 1 - (y / hw_top) ** 2)) for y, z in points
+    ]
+
+
 def loft(bm, stations, face_class=None):
     """Bridge one ring per station into a closed solid.
 
-    Each station is ``dict(x, hw_bottom, hw_top, z0, z1, r_bottom, r_top)`` ordered along X.
-    ``face_class(station_index, ring_edge_index)`` sets each side face's material index.
+    Each station is ``dict(x, hw_bottom, hw_top, z0, z1, r_bottom, r_top)`` ordered along X, optionally with
+    ``flank`` and ``crown`` (see ``body_ring``). ``face_class(station_index, ring_edge_index)`` sets each
+    side face's material index.
     """
     rings = [
-        [bm.verts.new((s["x"], y, z)) for y, z in ring(s["hw_bottom"], s["hw_top"], s["z0"], s["z1"], s["r_bottom"], s["r_top"])]
+        [
+            bm.verts.new((s["x"], y, z))
+            for y, z in body_ring(
+                s["hw_bottom"], s["hw_top"], s["z0"], s["z1"], s["r_bottom"], s["r_top"],
+                s.get("flank", ()), s.get("crown", 0.0),
+            )
+        ]
         for s in stations
     ]
+    count = len(rings[0])
     for s, (a, b) in enumerate(zip(rings, rings[1:])):
-        for i in range(RING_POINTS):
-            face = bm.faces.new((a[i], a[(i + 1) % RING_POINTS], b[(i + 1) % RING_POINTS], b[i]))
+        for i in range(count):
+            face = bm.faces.new((a[i], a[(i + 1) % count], b[(i + 1) % count], b[i]))
             face.smooth = True
             face.material_index = face_class(s, i) if face_class else 0
     for cap in (rings[0], rings[-1][::-1]):
         bm.faces.new(cap).smooth = True
-        for i in range(RING_POINTS):
-            bm.edges.get((cap[i], cap[(i + 1) % RING_POINTS])).smooth = False  # crisp edge around each end cap
+        for i in range(count):
+            bm.edges.get((cap[i], cap[(i + 1) % count])).smooth = False  # crisp edge around each end cap
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
 
 
@@ -122,3 +150,11 @@ def revolve(bm, profile, segments=48, axial_offset=0.0):
         for i in range(count):
             bm.faces.new((ring_a[i], ring_a[(i + 1) % count], ring_b[(i + 1) % count], ring_b[i])).smooth = True
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+
+def append(dst, src):
+    """Copy every face of ``src`` into ``dst`` (new vertices, smooth shading)."""
+    src.verts.index_update()
+    copies = [dst.verts.new(v.co) for v in src.verts]
+    for face in src.faces:
+        dst.faces.new([copies[v.index] for v in face.verts]).smooth = True

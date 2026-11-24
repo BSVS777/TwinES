@@ -1,7 +1,18 @@
 """Parametric sedan shell built from a preset (Blender space: Z up, +X front; the exporter writes Y up).
 
-Pieces, all children of one ``shell`` root: ``shell-body`` (paint), ``shell-cabin`` (paint pillars and
-roof), ``shell-glass``, ``shell-trim`` and ``shell-lights``. ``anchor-*`` empties come from the preset.
+Pieces, all children of one ``shell`` root: ``shell-body`` and ``shell-cabin`` (paint), ``shell-glass``,
+``shell-trim`` (dark decals and the wheel wells) and ``shell-lights``. ``anchor-*`` empties come from the preset.
+
+How the look is made (task 4.10):
+
+1. Two lofts, the body (rounded ends, a character line along the flank, a crowned top) and the cabin, are
+   joined by one exact boolean union, so the beltline is a clean crease instead of two overlapping meshes.
+2. The wheel arches are subtracted in the same pass.
+3. Glass grids are cast onto that surface; their slabs are subtracted as pockets and the glass sheets sit
+   inside the pockets.
+4. Lamps, grille, intake, bumper insert and sills are decals cast onto the final surface.
+5. The union is split by material index into body and cabin, and the faces inside the wheel arches move to the
+   dark trim piece, so the wells read as wells.
 """
 
 import math
@@ -10,11 +21,21 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
-from . import loft, naming, scene
+from . import fascia, greenhouse, loft, materials, naming, scene, surface
 
-PAINT, GLASS = 0, 1
+PAINT, CABIN = 0, 1
 PILLAR_B_HALF_WIDTH = 0.05
 CABIN_SINK = 0.12  # how far the cabin base sits below the beltline, hidden inside the body
+CABIN_TOP_SINK = 0.04  # the cabin ends this far below the hood and the deck, so it emerges cleanly
+END_ROUND = 0.2  # length over which the nose and the tail round off in profile
+MIN_TIP = 0.25  # the fascia never shrinks below this fraction of its height
+ENDS = (0.0, 0.012, 0.035, 0.07, 0.115, 0.17, 0.24, 0.34)
+# (height along the flank from 0 to 1, outward offset in metres): a belly, then a crease and a small tuck.
+FLANK = ((0.22, 0.008), (0.5, 0.013), (0.72, 0.017), (0.78, -0.004))
+CROWN, ROOF_CROWN = 0.012, 0.02
+ARCH_LIFT = 0.012  # the arch centre sits a little above the axle
+ARCH_INNER_Y, ARCH_DEPTH = 0.60, 0.40  # the wells stop 6 cm behind the tire, not at the middle of the car
+SOFTEN_WIDTH = 0.010
 
 
 def _axles(d):
@@ -22,22 +43,41 @@ def _axles(d):
     return half - d["frontOverhang"], -half + d["rearOverhang"]
 
 
+def arch_circles(preset):
+    """The wheel-arch circles as ``(axle x, centre z, radius)`` in Blender space."""
+    d, p = preset.dimensions, preset.profile
+    return [(x, d["wheelRadius"] + ARCH_LIFT, d["wheelRadius"] + p["archClearance"]) for x in _axles(d)]
+
+
+def _tip(e):
+    """Height factor at distance ``e`` from the end of the car: a quarter-ellipse rounding of the profile."""
+    if e >= END_ROUND:
+        return 1.0
+    return max(MIN_TIP, math.sqrt(1 - (1 - e / END_ROUND) ** 2))
+
+
 def _body_stations(d, p):
     half, hw = d["length"] / 2, d["width"] / 2
     top = [(-half, p["tailHeight"]), (-half + 0.4, p["deckHeight"]), (p["rearWindowBaseX"], p["deckHeight"]),
-           (p["windshieldBaseX"], p["hoodHeight"]), (half - 0.5, p["hoodHeight"] - 0.11), (half, p["noseHeight"])]
+           (p["windshieldBaseX"], p["hoodHeight"]), (half - 0.8, p["hoodHeight"] - 0.03),
+           (half - 0.3, p["noseHeight"] + 0.1), (half, p["noseHeight"])]
     bottom = [(-half, 0.3), (-half + 0.35, d["groundClearance"]), (half - 0.35, d["groundClearance"]), (half, 0.32)]
     plan = [(-half, 0.74), (-half + 0.04, 0.83), (-half + 0.12, 0.91), (-half + 0.28, 0.97), (-half + 0.55, 1.0),
             (half - 0.55, 1.0), (half - 0.28, 0.97), (half - 0.12, 0.91), (half - 0.04, 0.82), (half, 0.72)]
-    ends = (0.0, 0.03, 0.09, 0.18, 0.32)
-    front = [half - e for e in ends]
-    rear = [-half + e for e in reversed(ends)]
+    front = [half - e for e in ENDS]
+    rear = [-half + e for e in reversed(ENDS)]
     middle = [front[-1] + (rear[0] - front[-1]) * i / 27 for i in range(1, 27)]
-    return [
-        {"x": x, "hw_bottom": hw * loft.curve(x, plan) * 0.93, "hw_top": hw * loft.curve(x, plan),
-         "z0": loft.curve(x, bottom), "z1": loft.curve(x, top), "r_bottom": 0.05, "r_top": p["cornerRadius"]}
-        for x in front + middle + rear
-    ]
+    stations = []
+    for x in front + middle + rear:
+        z0, z1 = loft.curve(x, bottom), loft.curve(x, top)
+        factor = _tip(min(half - x, x + half))
+        mid, span = (z0 + z1) / 2, (z1 - z0) / 2 * factor
+        stations.append({
+            "x": x, "hw_bottom": hw * loft.curve(x, plan) * (1 - 0.07 * factor), "hw_top": hw * loft.curve(x, plan),
+            "z0": mid - span, "z1": mid + span, "r_bottom": 0.05, "r_top": p["cornerRadius"],
+            "flank": tuple((t, dy * factor) for t, dy in FLANK), "crown": CROWN * factor,
+        })
+    return stations
 
 
 def _cabin_xs(p):
@@ -49,44 +89,47 @@ def _cabin_xs(p):
     return sorted({round(x, 4) for x in front + rear + roof + pillar}, reverse=True)
 
 
-def _cabin_stations(d, p, xs):
+def _cabin_profile(d, p):
+    """Return ``(top, width)``: the cabin roof height and half width against x (ascending x)."""
     base = d["width"] / 2 - 0.07
     roof_hw = base - p["tumblehome"]
-    z0 = p["beltline"] - CABIN_SINK
-    top = [(p["rearWindowBaseX"], p["deckHeight"] - 0.01), (p["roofRearX"], d["height"]),
-           (p["roofFrontX"], d["height"]), (p["windshieldBaseX"], p["hoodHeight"] - 0.01)]
+    top = [(p["rearWindowBaseX"], p["deckHeight"] - CABIN_TOP_SINK), (p["roofRearX"], d["height"]),
+           (p["roofFrontX"], d["height"]), (p["windshieldBaseX"], p["hoodHeight"] - CABIN_TOP_SINK)]
     width = [(p["rearWindowBaseX"], base - 0.12), (p["roofRearX"], roof_hw), (p["roofFrontX"], roof_hw),
              (p["windshieldBaseX"], base - 0.12)]
+    return top, width
+
+
+def _cabin_stations(d, p, xs, top, width):
+    base = d["width"] / 2 - 0.07
+    z0 = p["beltline"] - CABIN_SINK
     return [
         {"x": x, "hw_bottom": base, "hw_top": loft.curve(x, width), "z0": z0, "z1": loft.curve(x, top),
-         "r_bottom": 0.04, "r_top": p["roofCornerRadius"]}
+         "r_bottom": 0.04, "r_top": p["roofCornerRadius"], "crown": ROOF_CROWN}
         for x in xs
     ]
 
 
-def _cabin_class(xs, p):
-    """Glass on the windshield, the rear window and the side windows; paint on the roof and the pillars."""
-    def face_class(s, edge):
-        x = (xs[s] + xs[s + 1]) / 2
-        on_roof = p["roofRearX"] <= x <= p["roofFrontX"]
-        if edge == loft.TOP_EDGE:
-            return PAINT if on_roof else GLASS
-        is_side = edge in (loft.LEFT_EDGE, loft.RIGHT_EDGE)
-        return GLASS if is_side and on_roof and abs(x - p["pillarBX"]) > PILLAR_B_HALF_WIDTH else PAINT
-    return face_class
+def _work_object(collection, name, bm):
+    """A temporary paint mesh with two slots (body, cabin) so the union can tell them apart afterwards."""
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(materials.get("paint"))
+    mesh.materials.append(materials.get("paint"))
+    return scene.new_object(collection, name, mesh)
 
 
-def _trim_and_lights(d):
-    half, hw = d["length"] / 2, d["width"] / 2
-    trim, lights = bmesh.new(), bmesh.new()
-    loft.box(trim, (half - 0.015, 0, 0.5), (0.05, 0.9, 0.12))  # grille
-    loft.box(trim, (half - 0.02, 0, 0.345), (0.06, 1.2, 0.05))  # front lip
-    loft.box(trim, (-half + 0.02, 0, 0.36), (0.06, 1.15, 0.12))  # rear valance
-    for side in (1, -1):
-        loft.box(trim, (0, side * hw * 0.95, 0.22), (1.9, 0.05, 0.1))  # sill
-        loft.box(lights, (half - 0.02, side * 0.46, 0.585), (0.06, 0.3, 0.07))  # headlamp
-        loft.box(lights, (-half + 0.02, side * 0.52, 0.74), (0.06, 0.34, 0.07))  # tail lamp
-    return trim, lights
+def _discard(*objects):
+    for obj in objects:
+        mesh = obj.data
+        bpy.data.objects.remove(obj, do_unlink=True)
+        bpy.data.meshes.remove(mesh)
+
+
+def _boolean(body, operation, operand):
+    modifier = body.modifiers.new(f"{operation}-{operand.name}", "BOOLEAN")
+    modifier.operation, modifier.solver, modifier.object = operation, "EXACT", operand
 
 
 def _bake(blender_scene, obj):
@@ -102,23 +145,41 @@ def _bake(blender_scene, obj):
     mesh.name = obj.name
 
 
-def _cut_wheel_arches(blender_scene, collection, body, d, p):
-    hw = d["width"] / 2
-    cutter_bm = bmesh.new()
-    for axle in _axles(d):
+def _arch_cutter(collection, preset):
+    d = preset.dimensions
+    bm = bmesh.new()
+    for axle_x, center_z, radius in arch_circles(preset):
         for side in (1, -1):
-            loft.cylinder_y(cutter_bm, (axle, side * (hw - 0.16), d["wheelRadius"]), d["wheelRadius"] + p["archClearance"], 0.52)
-    for face in cutter_bm.faces:
+            loft.cylinder_y(bm, (axle_x, side * (ARCH_INNER_Y + ARCH_DEPTH / 2), center_z), radius, ARCH_DEPTH)
+    for face in bm.faces:
         face.smooth = True
-    mesh = bpy.data.meshes.new("detail-arch-cutter")
-    cutter_bm.to_mesh(mesh)
-    cutter_bm.free()
-    cutter = scene.new_object(collection, "detail-arch-cutter", mesh)
-    boolean = body.modifiers.new("arches", "BOOLEAN")
-    boolean.operation, boolean.solver, boolean.object = "DIFFERENCE", "EXACT", cutter
-    _bake(blender_scene, body)
-    bpy.data.objects.remove(cutter, do_unlink=True)
-    bpy.data.meshes.remove(mesh)
+    return _work_object(collection, "detail-work-arches", bm)
+
+
+def _in_a_well(verts, center, circles, hw):
+    if not ARCH_INNER_Y - 0.005 <= abs(center.y) <= hw + 0.02:
+        return False
+    return any(
+        all(((v.x - cx) ** 2 + (v.z - cz) ** 2) ** 0.5 <= radius + 0.003 for v in verts) for cx, cz, radius in circles
+    )
+
+
+def _take_wells(body_bm, preset):
+    """Remove the faces inside the wheel arches from ``body_bm`` and return them as their own bmesh."""
+    circles, hw = arch_circles(preset), preset.dimensions["width"] / 2
+    body_bm.verts.index_update()
+    wells = [f for f in body_bm.faces if _in_a_well([v.co for v in f.verts], f.calc_center_median(), circles, hw)]
+    taken = bmesh.new()
+    if wells:
+        taken_verts = {}
+        for face in wells:
+            for v in face.verts:
+                if v.index not in taken_verts:
+                    taken_verts[v.index] = taken.verts.new(v.co)
+        for face in wells:
+            taken.faces.new([taken_verts[v.index] for v in face.verts]).smooth = True
+        bmesh.ops.delete(body_bm, geom=wells, context="FACES")
+    return taken
 
 
 def _place_anchors(collection, preset):
@@ -133,27 +194,53 @@ def _place_anchors(collection, preset):
             anchor.matrix_world = to_blender @ local @ to_blender.inverted()
 
 
+def _paint_surface(blender_scene, collection, preset):
+    """Union the body and the cabin, cut the arches and the glass pockets; return the baked work object."""
+    d, p = preset.dimensions, preset.profile
+    body_bm = bmesh.new()
+    loft.loft(body_bm, _body_stations(d, p))
+    body = _work_object(collection, "detail-work-body", body_bm)
+
+    xs = _cabin_xs(p)
+    top, width = _cabin_profile(d, p)
+    cabin_bm = bmesh.new()
+    loft.loft(cabin_bm, _cabin_stations(d, p, xs, top, width))
+    for face in cabin_bm.faces:
+        face.material_index = CABIN
+    cabin = _work_object(collection, "detail-work-cabin", cabin_bm)
+    arches = _arch_cutter(collection, preset)
+    _boolean(body, "UNION", cabin)
+    _boolean(body, "DIFFERENCE", arches)
+    _bake(blender_scene, body)
+    _discard(cabin, arches)
+
+    glass_bm, pockets_bm = greenhouse.build(surface.Surface(body), top, width, d, p)
+    pockets = _work_object(collection, "detail-work-pockets", pockets_bm)
+    _boolean(body, "DIFFERENCE", pockets)
+    _bake(blender_scene, body)
+    _discard(pockets)
+    return body, glass_bm
+
+
 def build(preset, blender_scene, collection):
     """Build the whole shell for ``preset`` inside ``collection``."""
-    d, p = preset.dimensions, preset.profile
     root = scene.new_object(collection, naming.SHELL_ROOT)
     root.empty_display_type = "PLAIN_AXES"
 
-    body_bm = bmesh.new()
-    loft.loft(body_bm, _body_stations(d, p))
-    body = scene.mesh_object(collection, "shell-body", body_bm, "paint", root)
-    _cut_wheel_arches(blender_scene, collection, body, d, p)
-    scene.soften(body)
+    work, glass_bm = _paint_surface(blender_scene, collection, preset)
+    trim_bm, lights_bm = fascia.build(surface.Surface(work))
+    work_bm = bmesh.new()
+    work_bm.from_mesh(work.data)
+    cabin_bm, body_bm = loft.extract(work_bm, CABIN), loft.extract(work_bm, PAINT)
+    work_bm.free()
+    _discard(work)
+    wells_bm = _take_wells(body_bm, preset)
+    loft.append(trim_bm, wells_bm)
+    wells_bm.free()
 
-    xs = _cabin_xs(p)
-    cabin_bm = bmesh.new()
-    loft.loft(cabin_bm, _cabin_stations(d, p, xs), _cabin_class(xs, p))
-    cabin = scene.mesh_object(collection, "shell-cabin", loft.extract(cabin_bm, PAINT), "paint", root)
-    scene.mesh_object(collection, "shell-glass", loft.extract(cabin_bm, GLASS), "glass", root)
-    cabin_bm.free()
-    scene.soften(cabin)
-
-    trim_bm, lights_bm = _trim_and_lights(d)
+    scene.soften(scene.mesh_object(collection, "shell-body", body_bm, "paint", root), SOFTEN_WIDTH)
+    scene.soften(scene.mesh_object(collection, "shell-cabin", cabin_bm, "paint", root), SOFTEN_WIDTH)
+    scene.mesh_object(collection, "shell-glass", glass_bm, "glass", root)
     scene.mesh_object(collection, "shell-trim", trim_bm, "trim-dark", root)
     scene.mesh_object(collection, "shell-lights", lights_bm, "lens", root)
     _place_anchors(collection, preset)

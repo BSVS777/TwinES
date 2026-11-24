@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 # Reload order: dependencies before dependents.
-MODULES = ("naming", "presets", "materials", "scene", "loft", "shell", "assemblies", "export", "preview")
+MODULES = ("naming", "presets", "materials", "scene", "loft", "surface", "greenhouse", "fascia", "shell", "assemblies", "looks", "export", "preview")
 
 
 def reload_all():
@@ -39,7 +39,7 @@ def _targets(target, presets, naming):
     return [target]
 
 
-def _build(target, blender_scene, collection, presets, naming, shell, assemblies):
+def _build(target, blender_scene, collection, presets, naming, shell, assemblies, looks):
     """Build one target, check its node contract and return its preview kind."""
     if target in naming.ASSEMBLY_PARTS:
         assemblies.build(target, presets.load(assemblies.REFERENCE_PRESET), collection)
@@ -48,17 +48,18 @@ def _build(target, blender_scene, collection, presets, naming, shell, assemblies
     preset = presets.load(target)
     shell.build(preset, blender_scene, collection)
     naming.assert_contract(collection, preset)
+    looks.assert_shell_look(collection, preset)
     return "shell"
 
 
 def main(argv):
-    from . import assemblies, export, naming, presets, preview, scene, shell
+    from . import assemblies, export, looks, naming, presets, preview, scene, shell
 
     args = _parse(argv)
     reports = {}
     for target in _targets(args.target, presets, naming):
         blender_scene, collection = scene.prepare()
-        kind = _build(target, blender_scene, collection, presets, naming, shell, assemblies)
+        kind = _build(target, blender_scene, collection, presets, naming, shell, assemblies, looks)
         path = export.export_glb(blender_scene, collection, Path(args.out) / f"{target}.glb")
         reports[target] = export.describe_glb(path)
         print(f"[twines-gen] {target}: contract OK, exported {path}")

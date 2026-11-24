@@ -1,0 +1,143 @@
+"""Look guards that run after the node contract, before every shell export (task 4.10).
+
+They turn the visible defects of the first parametric shell into measurable rules, so a regression fails
+loudly instead of waiting for someone to look at a screenshot:
+
+- the wheel arches carry no paint inside (a flat paint disc behind the wheel read as an empty hole);
+- the flank has a character line (a straight flank reads as a toy);
+- the nose is rounded in profile (a flat, tall fascia reads as blunt and boxy);
+- every glass panel is backed by the paint surface a few centimetres behind it, so it follows the
+  greenhouse and sits inset (a glass box face floating over a hollow cabin does not);
+- no paint face is buried under the beltline (the cabin and the body are one clean union, no jagged crease).
+
+All rules read the generated meshes before the exporter applies its modifiers.
+"""
+
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+from . import shell
+
+ARCH_Y_MIN = 0.62  # arch faces start here; the underbody at |y| below this is not part of the wells
+ARCH_TOLERANCE = 0.003
+FLANK_SAMPLES = (0.30, 0.40, 0.50, 0.60, 0.72)
+MIN_FLANK_DEVIATION = 0.008
+MAX_NOSE_TAPER = 0.45  # fascia height at the tip, as a fraction of the height half a metre behind it
+GLASS_BACKING = (0.204, 0.25)  # distance from 0.2 m above a glass face to the paint behind it, in metres
+BELT_MARGIN = 0.08
+
+
+class LookError(Exception):
+    """Raised with every violated look rule, one per line."""
+
+
+def _pieces(collection, *names):
+    by_name = {o.name: o for o in collection.all_objects}
+    return [by_name[n] for n in names if n in by_name]
+
+
+def _surface(objects):
+    """A BVH over the base meshes of ``objects`` (the generator parents everything to an identity root)."""
+    bm = bmesh.new()
+    for obj in objects:
+        bm.from_mesh(obj.data)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    return tree
+
+
+def _faces(obj):
+    """Yield ``(center, normal, vertices)`` for every polygon of ``obj``'s base mesh."""
+    verts = obj.data.vertices
+    for poly in obj.data.polygons:
+        yield Vector(poly.center), Vector(poly.normal), [Vector(verts[i].co) for i in poly.vertices]
+
+
+def _check_wells(collection, preset, problems):
+    circles, hw = shell.arch_circles(preset), preset.dimensions["width"] / 2
+    inside = 0
+    for obj in _pieces(collection, "shell-body", "shell-cabin"):
+        for center, _normal, verts in _faces(obj):
+            if not ARCH_Y_MIN <= abs(center.y) <= hw + 0.02:
+                continue
+            if any(all(((v.x - cx) ** 2 + (v.z - cz) ** 2) ** 0.5 <= r + ARCH_TOLERANCE for v in verts) for cx, cz, r in circles):
+                inside += 1
+    if inside:
+        problems.append(f"{inside} paint face(s) sit inside the wheel arches; the wells must be dark trim")
+
+
+def _check_flank(collection, problems):
+    body = _pieces(collection, "shell-body")
+    if not body:
+        problems.append("no 'shell-body' piece to check the flank on")
+        return
+    tree = _surface(body)
+    ys = []
+    for z in FLANK_SAMPLES:
+        hit = tree.ray_cast(Vector((0.0, 3.0, z)), Vector((0.0, -1.0, 0.0)))
+        if hit[0] is None:
+            problems.append(f"flank probe at z={z} found no surface")
+            return
+        ys.append(hit[0].y)
+    z0, z1 = FLANK_SAMPLES[0], FLANK_SAMPLES[-1]
+    deviation = max(abs(y - (ys[0] + (ys[-1] - ys[0]) * (z - z0) / (z1 - z0))) for z, y in zip(FLANK_SAMPLES, ys))
+    if deviation < MIN_FLANK_DEVIATION:
+        problems.append(f"the flank is straight (largest deviation {deviation * 1000:.1f} mm, need {MIN_FLANK_DEVIATION * 1000:.0f} mm): no character line")
+
+
+def _height_at(tree, x):
+    top = tree.ray_cast(Vector((x, 0.0, 3.0)), Vector((0.0, 0.0, -1.0)))[0]
+    bottom = tree.ray_cast(Vector((x, 0.0, -3.0)), Vector((0.0, 0.0, 1.0)))[0]
+    return None if top is None or bottom is None else top.z - bottom.z
+
+
+def _check_nose(collection, preset, problems):
+    body = _pieces(collection, "shell-body")
+    if not body:
+        return
+    tree = _surface(body)
+    half = preset.dimensions["length"] / 2
+    tip, reference = _height_at(tree, half - 0.012), _height_at(tree, half - 0.5)
+    if tip is None or reference is None:
+        problems.append("nose probe found no surface")
+    elif tip > MAX_NOSE_TAPER * reference:
+        problems.append(f"the nose is blunt: the fascia is {tip:.3f} m tall at the tip against {reference:.3f} m half a metre back (limit {MAX_NOSE_TAPER:.0%})")
+
+
+def _check_glass(collection, problems):
+    glass = _pieces(collection, "shell-glass")
+    paint = _pieces(collection, "shell-body", "shell-cabin")
+    if not glass or not glass[0].data.polygons:
+        problems.append("the shell has no glass")
+        return
+    tree = _surface(paint)
+    loose = 0
+    for center, normal, _verts in _faces(glass[0]):
+        hit = tree.ray_cast(center + normal * 0.2, -normal)
+        if hit[0] is None or not GLASS_BACKING[0] <= hit[3] <= GLASS_BACKING[1]:
+            loose += 1
+    if loose:
+        problems.append(f"{loose} glass face(s) are not backed by the paint surface 4 to 50 mm behind them (they do not follow the greenhouse)")
+
+
+def _check_buried(collection, preset, problems):
+    floor = preset.profile["beltline"] - BELT_MARGIN
+    buried = sum(1 for obj in _pieces(collection, "shell-cabin") for center, _n, _v in _faces(obj) if center.z < floor)
+    if buried:
+        problems.append(f"{buried} cabin face(s) are buried below the beltline (z < {floor:.2f}): body and cabin are not one clean union")
+
+
+def assert_shell_look(collection, preset) -> None:
+    """Fail loudly unless the shell in ``collection`` satisfies every look rule."""
+    problems = []
+    _check_wells(collection, preset, problems)
+    _check_flank(collection, problems)
+    _check_nose(collection, preset, problems)
+    _check_glass(collection, problems)
+    _check_buried(collection, preset, problems)
+    if problems:
+        raise LookError(f"look rules violated in '{collection.name}':\n  " + "\n  ".join(problems))
+
+
+__all__ = ["LookError", "assert_shell_look"]

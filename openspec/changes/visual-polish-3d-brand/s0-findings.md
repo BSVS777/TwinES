@@ -115,3 +115,35 @@ All under `C:/Users/uyv31/Downloads/Proyecto PS/twines/tools/blender/out/screens
 - A preview module (`twines_gen/preview.py`, `--screenshots`) was added so the sign-off screenshots are reproducible from the CLI without the Blender MCP; the camera and light live in a separate `twines-gen-preview` collection, so the exported collection stays free of cameras and lights.
 - `shell.py` lost its private `_make` and `_soften`; they are now `scene.mesh_object` and `scene.soften`, shared with `assemblies.py`. The shell output is unchanged (93,044 bytes, 4,514 triangles, the same node list as Phase 1).
 - The Blender MCP was not used; every Blender run is a CLI run, so the MCP-versus-CLI node-list comparison of task 1.8 is still not applicable.
+
+## Refinement pass (4.10)
+
+Date: 2026-11-23 | Branch: `feat/vpb-09-optimizer-first-glbs` | Blender 5.2.3 LTS CLI | Generator `1.0.0` | Decision: PARTIAL-GO, parametric refinement (see User decision).
+
+Screenshots, git-ignored, regenerate with `--screenshots`: before in `twines/tools/blender/out/screenshots/sedan-corolla-{front-three-quarter,side,top,rear}.png`, after in `twines/tools/blender/out/screenshots/v2/sedan-corolla-{front-three-quarter,side,top,rear}.png` (absolute: `C:/Users/uyv31/Downloads/Proyecto PS/twines/tools/blender/out/screenshots/v2/`).
+
+| Item | Before (S0) | After (4.10) |
+|------|-------------|--------------|
+| Raw triangles | 4,514 | 11,532 (budget 100,000) |
+| Raw bytes | 93,044 | 225,408 |
+| Optimized bytes (meshopt, Decision 10) | 36,152 | see the Phase 9 evidence in `tasks.md` (budget 2.5 MB) |
+| Nodes | `shell` with `shell-body`, `shell-cabin`, `shell-glass`, `shell-lights`, `shell-trim` plus 5 anchors | identical names and anchors |
+| Materials | `paint`, `glass`, `lens`, `trim-dark` | identical |
+| Look guards (`twines_gen/looks.py`) | 5 of 5 violated (RED, below) | 0 violated |
+
+What changed, per defect listed by the S0 verdict:
+
+- C-pillar and rear-window shoulders: the body and cabin lofts are one exact boolean union (the cabin ends 4 cm below the hood and the deck, so it emerges cleanly), then split back into `shell-body` and `shell-cabin` by material index. The jagged intersection of two overlapping meshes is gone; the beltline is one clean crease.
+- Glass: windshield, rear window and four side windows are grids cast onto the baked surface (daylight openings follow the A and C pillar lines, B pillar between the two side panes). The same grids are subtracted from the paint as 3.5 cm pockets and the glass sits 1.4 cm inside, so every pane is a recessed, curved panel with a paint frame.
+- Nose: the first and last 20 cm of the car round off in profile (quarter-ellipse height factor, never below 25%), the hood falls to a defined leading edge, grille, air intake and headlamps are decals cast onto the fascia (they follow the curve); the tail gets the same rounding, lamps and a bumper insert.
+- Character line: the body ring has extra flank points (belly, crease, small tuck) and a crowned top, so the flank carries a soft shoulder line and the hood and deck catch a highlight.
+- Arch interior: the arches are cut 6 cm behind the tire instead of 27 cm, the arch centre sits 1.2 cm above the axle, and the faces inside the wells move to `shell-trim` (dark), so the wells are dark wells, not a flat paint disc. Sill decals run between the wheels.
+
+Look guards (RED first, then GREEN), run by the generator after the node contract on every shell build:
+
+- RED, the S0 shell with the new guard module only (`blender --background --factory-startup --python tools/blender/generate.py -- --target sedan-corolla --out tools/blender/out`): `98 paint face(s) sit inside the wheel arches`, `the flank is straight (largest deviation 0.0 mm, need 8 mm)`, `the nose is blunt: the fascia is 0.322 m tall at the tip against 0.669 m half a metre back (limit 45%)`, `21 glass face(s) are not backed by the paint surface 4 to 50 mm behind them`, `171 cabin face(s) are buried below the beltline (z < 0.87)`.
+- GREEN: the refined generator builds with `contract OK` (`assert_contract` and the look guards).
+
+Honest reading of the result (my assessment, the verdict is the user's): the shell now reads as a deliberate compact sedan, not a toy: clean greenhouse with raked pillars and inset glass, a visible shoulder line, rounded leading edges, dark wheel wells, lamps and grille that follow the nose. It is stylized-clean rather than showroom-premium. Remaining weaknesses seen in the screenshots: a small pinched fold at the lower front and rear corners where the rounded profile meets the flank crease (cosmetic, visible only from the front three-quarter and rear views), the windshield and rear glass are chamfered octagons rather than smooth curves, there are no door seams, handles or mirrors, and the Workbench renders do not show the PBR materials, so the final judgment needs the app viewer (PR 11). No further iteration was run (the pass is capped at three renders).
+
+Deviations: (1) `shell-body` and `shell-cabin` are now open sheets produced by splitting the union, so a thin crisp seam (no bevel) runs along the beltline, which reads as a panel gap; (2) the glass material and every other role are unchanged, but the glass sheets now sit inside pockets of the paint, so the paint behind them shows through the alpha at 38%; if that reads too light in the app, raise the glass alpha in `materials.py` (no name or budget impact); (3) new generator modules `surface.py`, `greenhouse.py`, `fascia.py` and `looks.py`; the `loft.RING_POINTS` and edge-index constants went away because `loft.loft` now takes rings of any length.

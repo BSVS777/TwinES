@@ -10,7 +10,7 @@ A Blender script that builds the stylized vehicle shells and the two system asse
 
 ```
 generate.py            entry point for the command line and the Text Editor
-twines_gen/            the generator package (run, scene, naming, materials, presets, loft, shell, assemblies, export, preview)
+twines_gen/            the generator package (run, scene, naming, looks, materials, presets, loft, surface, greenhouse, fascia, shell, assemblies, export, preview)
 presets/<id>.json      one preset per shell; also read by the app manifest (the `assemblies` section holds the assembly sizes)
 out/                   raw exports and screenshots (git-ignored)
 ```
@@ -25,7 +25,7 @@ From the `twines/` folder:
 blender --background --factory-startup --python tools/blender/generate.py -- --target sedan-corolla --out tools/blender/out
 ```
 
-`--target` is a preset id (a shell), `engine-bay`, `wheel-brake` or `all` (every preset plus both assemblies). The assemblies are built from the reference preset `sedan-corolla`; each shell positions them with its `placements`. Add `--screenshots tools/blender/out/screenshots` to also render the sign-off PNG views with the Workbench engine (headless). `--factory-startup` removes user add-ons and preferences so runs are deterministic. On success the run prints `contract OK` per target and a JSON report with the raw triangle count, byte size, node names, materials and glTF extensions of each GLB.
+`--target` is a preset id (a shell), `engine-bay`, `wheel-brake` or `all` (every preset plus both assemblies). The assemblies are built from the reference preset `sedan-corolla`; each shell positions them with its `placements`. Add `--screenshots tools/blender/out/screenshots` to also render the sign-off PNG views with the Workbench engine (headless). `--factory-startup` removes user add-ons and preferences so runs are deterministic. Every shell also passes the look guards of `twines_gen/looks.py` (dark wheel wells, a flank character line, a rounded nose, glass backed by the paint behind it, one clean body and cabin union). On success the run prints `contract OK` per target and a JSON report with the raw triangle count, byte size, node names, materials and glTF extensions of each GLB.
 
 ### Blender MCP or any live session
 
