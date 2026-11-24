@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { SEED_EXPECTATIONS } from "../../prisma/seed-data";
 import { MAINTENANCE_CATALOG } from "../../src/domain/part-health/catalog";
 import { seedOwnerAccount } from "./support/accounts";
-import { openOwnVehicle, send, signInApi } from "./support/app";
+import { ORIGIN, openOwnVehicle, ownVehicleId, send, signInApi } from "./support/app";
 import { expect, test } from "./support/test";
 
 const STATUS_LABEL = { green: "Green", yellow: "Yellow", orange: "Orange", red: "Red" } as const;
@@ -24,6 +24,35 @@ const hotspot = (page: Page, name: string, status: keyof typeof STATUS_LABEL) =>
 async function position(target: Locator): Promise<string> {
   const box = await target.boundingBox();
   return box ? `${Math.round(box.x)},${Math.round(box.y)}` : "hidden";
+}
+
+/** A part's hotspot on the model of a seeded vehicle, named with the status the seed gives that part. */
+const seededHotspot = (page: Page, plate: string, partId: (typeof MAINTENANCE_CATALOG)[number]["id"]) => {
+  const name = MAINTENANCE_CATALOG.find((part) => part.id === partId)?.name ?? partId;
+  return hotspot(page, name, SEED_EXPECTATIONS[plate].parts[partId]);
+};
+
+/** Console errors and page errors, leaving out Chromium's own line for a request the test aborted on purpose. */
+function collectProblems(page: Page, { allowedAbort }: { allowedAbort?: RegExp } = {}): string[] {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const induced = allowedAbort && /^Failed to load resource/.test(message.text()) && allowedAbort.test(message.location().url);
+    if (!induced) problems.push(`console: ${message.text()}`);
+  });
+  return problems;
+}
+
+/** Disables WebGL for the page, as VIEW-06 does. */
+async function withoutWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (/webgl/i.test(type)) return null;
+      return (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
 }
 
 test.describe("vehicle health view", () => {
@@ -116,40 +145,151 @@ test.describe("vehicle health view", () => {
     await expect(detailPanel(page).getByText(DATE)).toBeVisible();
   });
 
-  test("VIEW-04 the rotating model pauses when a part zone is clicked", async ({ page }) => {
+  // TWN-ORG (a Hyundai Tucson) has no shell and shows the primitive model; TWN-GRN (a Toyota Corolla)
+  // shows the GLB shell. Both turn with the same camera rig, and every part is a loose part with its
+  // own hotspot until systems enter the manifest, so rotation is measured on the Tires hotspot.
+  for (const [plate, source] of [
+    ["TWN-ORG", "primitive"],
+    ["TWN-GRN", "glb"],
+  ] as const) {
+    test(`VIEW-04 the ${source} model rotates and pauses when a part zone is clicked (${plate})`, async ({ page }) => {
+      await openOwnVehicle(page, plate);
+      await expect(model3D(page).locator("canvas")).toBeVisible();
+      await expect(model3D(page)).toHaveAttribute("data-model-source", source);
+      await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+      const tires = seededHotspot(page, plate, "tires");
+      await expect(tires).toBeAttached();
+
+      // Rotating: the hotspot's screen position keeps changing. (A click cannot target a moving
+      // element, so the zone is activated with a dispatched click, which is what the button handles.)
+      const rotating = await position(tires);
+      await expect.poll(() => position(tires), { message: "the model rotates", intervals: [300] }).not.toBe(rotating);
+
+      await seededHotspot(page, plate, "brake-pads").dispatchEvent("click");
+      await expect(detailPanel(page).getByRole("heading", { name: "Brake pads" })).toBeVisible();
+
+      // The camera rig stops turning on the next frame and its damping settles; afterwards the position no longer changes.
+      await page.waitForTimeout(2000);
+      const settled = await position(tires);
+      await page.waitForTimeout(1000);
+      expect(await position(tires), "the model stays still after a selection").toBe(settled);
+    });
+  }
+
+  test("VIEW-03 the Corolla shows its own shell, and a vehicle without a shell shows the primitive model", async ({ page }) => {
+    await openOwnVehicle(page, "TWN-GRN");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
+    await expect(model3D(page)).toHaveAttribute("data-shell", "sedan-corolla");
+    await expect(model3D(page).getByRole("button")).toHaveCount(8);
+
     await openOwnVehicle(page, "TWN-ORG");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
+    await expect(model3D(page)).toHaveAttribute("data-shell", "");
+  });
+
+  test("VIEW-44 the loading message is announced while the model loads, the list works meanwhile, and the message goes away when ready", async ({
+    page,
+  }) => {
+    // Hold the shell file back so the loading state can be observed, then let it through.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/models/sedan-corolla.glb", async (route) => {
+      await gate;
+      await route.continue();
+    });
+
+    // `open` waits for the network to go idle, which a held request prevents.
+    const id = await ownVehicleId(page.context().request, "TWN-GRN");
+    await page.goto(`/vehicles/${id}`, { waitUntil: "domcontentloaded" });
+    await expect(model3D(page).getByRole("status")).toHaveText("Loading 3D model...");
+    await expect(partsList(page).getByRole("listitem")).toHaveCount(8);
+    await partsList(page).getByRole("button", { name: "Tires", exact: true }).click();
+    await expect(detailPanel(page).getByRole("heading", { name: "Tires" })).toBeVisible();
+
+    release();
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page).getByRole("status")).toHaveCount(0);
+  });
+
+  test("VIEW-13 and ASSET-15 when every model file fails to load the primitive model is shown and the page has no errors", async ({ page }) => {
+    const problems = collectProblems(page, { allowedAbort: /\/models\// });
+    await page.route("**/models/*.glb", (route) => route.abort());
+
+    await openOwnVehicle(page, "TWN-GRN");
+
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
     await expect(model3D(page).locator("canvas")).toBeVisible();
-    const tires = hotspot(page, "Tires", "green");
-    await expect(tires).toBeAttached();
+    await expect(partsList(page).getByRole("listitem")).toHaveCount(8);
+    await expect(model3D(page).getByRole("status")).toHaveCount(0);
+    expect(problems, "no page errors and no console errors besides the aborted request").toEqual([]);
+  });
 
-    // Rotating: the hotspot's screen position keeps changing. (A click cannot target a moving
-    // element, so the zone is activated with a dispatched click, which is what the button handles.)
-    const rotating = await position(tires);
-    await expect.poll(() => position(tires), { message: "the model rotates", intervals: [300] }).not.toBe(rotating);
+  test("VIEW-15 every part is still reachable on the primitive model after a load error, with no system or focus control", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/models/*.glb", (route) => route.abort());
+    await openOwnVehicle(page, "TWN-GRN");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
 
-    await hotspot(page, "Brake pads", "orange").dispatchEvent("click");
-    await expect(detailPanel(page).getByRole("heading", { name: "Brake pads" })).toBeVisible();
+    await expect(model3D(page).getByRole("button")).toHaveCount(8);
+    for (const part of MAINTENANCE_CATALOG) {
+      await seededHotspot(page, "TWN-GRN", part.id).click();
+      await expect(detailPanel(page).getByRole("heading", { name: part.name })).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: /overview|back to|system/i })).toHaveCount(0);
+  });
 
-    // The orbit controls ease to a stop; once settled the position no longer changes.
-    await page.waitForTimeout(2000);
-    const settled = await position(tires);
-    await page.waitForTimeout(1000);
-    expect(await position(tires), "the model stays still after a selection").toBe(settled);
+  test("ASSET-16 and VIEW-14 when only the engine bay file fails the primitive model replaces the partial model", async ({ page }) => {
+    const problems = collectProblems(page, { allowedAbort: /\/models\/engine-bay\.glb/ });
+    await page.route("**/models/engine-bay.glb", (route) => route.abort());
+
+    await openOwnVehicle(page, "TWN-GRN");
+
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page).getByRole("button")).toHaveCount(8);
+    expect(problems, "no page errors and no console errors besides the aborted request").toEqual([]);
+  });
+
+  test("ASSET-38 every model and decoder request of the Corolla page goes to the application's own origin", async ({ page }) => {
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+
+    await openOwnVehicle(page, "TWN-GRN");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
+    await page.waitForLoadState("networkidle");
+
+    const requested = urls.filter((url) => !/^(data|blob):/.test(url));
+    const glbs = requested.filter((url) => /\.glb(\?|$)/.test(url)).map((url) => new URL(url).pathname);
+    expect(glbs.sort(), "the shell and both assemblies are requested").toEqual(["/models/engine-bay.glb", "/models/sedan-corolla.glb", "/models/wheel-brake.glb"]);
+    expect(
+      requested.filter((url) => new URL(url).origin !== ORIGIN),
+      "no request leaves the application's origin",
+    ).toEqual([]);
+  });
+
+  test("VIEW-16 the 2D diagram offers no system hotspot, fade or focus control", async ({ page }) => {
+    await withoutWebGL(page);
+    await openOwnVehicle(page, "TWN-GRN");
+    const diagram = page.getByRole("group", { name: "Vehicle diagram" });
+    await expect(diagram).toBeVisible();
+
+    await partsList(page).getByRole("button", { name: "Engine oil", exact: true }).click();
+
+    await expect(diagram.getByRole("button", { name: /^Engine oil:/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(detailPanel(page).getByRole("heading", { name: "Engine oil" })).toBeVisible();
+    await expect(diagram.getByRole("button")).toHaveCount(8);
+    await expect(page.getByRole("button", { name: /overview|back to|system/i })).toHaveCount(0);
+    await expect(page.locator("[data-model-source]")).toHaveCount(0);
   });
 
   test("VIEW-06 without WebGL a 2D diagram with 8 colored zones is shown and the page has no errors", async ({ page }) => {
-    const problems: string[] = [];
-    page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
-    page.on("console", (message) => {
-      if (message.type() === "error") problems.push(`console: ${message.text()}`);
+    const problems = collectProblems(page);
+    const glbRequests: string[] = [];
+    page.on("request", (request) => {
+      if (/\.glb(\?|$)/.test(request.url())) glbRequests.push(request.url());
     });
-    await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-        if (/webgl/i.test(type)) return null;
-        return (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
-      } as typeof original;
-    });
+    await withoutWebGL(page);
 
     await openOwnVehicle(page, "TWN-ORG");
     const diagram = page.getByRole("group", { name: "Vehicle diagram" });
@@ -168,21 +308,25 @@ test.describe("vehicle health view", () => {
     await diagram.getByRole("button", { name: "Brake pads: Orange" }).click();
     await expect(detailPanel(page).getByRole("heading", { name: "Brake pads" })).toBeVisible();
     expect(problems, "no page or console errors").toEqual([]);
+    expect(glbRequests, "ASSET-17 no model file is requested without WebGL").toEqual([]);
   });
 
-  test("VIEW-07 with reduced motion the model is shown without auto-rotation", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await openOwnVehicle(page, "TWN-ORG");
-    await expect(model3D(page).locator("canvas")).toBeVisible();
+  for (const plate of ["TWN-ORG", "TWN-GRN"]) {
+    test(`VIEW-07 with reduced motion the model is shown without auto-rotation (${plate})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openOwnVehicle(page, plate);
+      await expect(model3D(page).locator("canvas")).toBeVisible();
+      await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
 
-    const tires = hotspot(page, "Tires", "green");
-    await expect(tires).toBeAttached();
-    // Let the first frames and the controls' damping settle, then watch for a second.
-    await page.waitForTimeout(1500);
-    const first = await position(tires);
-    for (let sample = 0; sample < 4; sample++) {
-      await page.waitForTimeout(300);
-      expect(await position(tires), `sample ${sample + 1}`).toBe(first);
-    }
-  });
+      const tires = seededHotspot(page, plate, "tires");
+      await expect(tires).toBeAttached();
+      // Let the first frames and the controls' damping settle, then watch for a second.
+      await page.waitForTimeout(1500);
+      const first = await position(tires);
+      for (let sample = 0; sample < 4; sample++) {
+        await page.waitForTimeout(300);
+        expect(await position(tires), `sample ${sample + 1}`).toBe(first);
+      }
+    });
+  }
 });
