@@ -126,7 +126,7 @@ Screenshots, git-ignored, regenerate with `--screenshots`: before in `twines/too
 |------|-------------|--------------|
 | Raw triangles | 4,514 | 11,532 (budget 100,000) |
 | Raw bytes | 93,044 | 225,408 |
-| Optimized bytes (meshopt, Decision 10) | 36,152 | see the Phase 9 evidence in `tasks.md` (budget 2.5 MB) |
+| Optimized bytes (meshopt, Decision 10) | 36,152 | 74,840 (budget 2.5 MB) |
 | Nodes | `shell` with `shell-body`, `shell-cabin`, `shell-glass`, `shell-lights`, `shell-trim` plus 5 anchors | identical names and anchors |
 | Materials | `paint`, `glass`, `lens`, `trim-dark` | identical |
 | Look guards (`twines_gen/looks.py`) | 5 of 5 violated (RED, below) | 0 violated |
