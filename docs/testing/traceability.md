@@ -88,6 +88,8 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | THEME-33 | - | - | x | x | - |
 | THEME-34 | - | - | x | x | - |
 | THEME-35 | - | - | - | x | - |
+| THEME-36 | - | - | - | x | - |
+| THEME-37 | - | - | - | x | - |
 
 ## User authentication and authorization (AUTH)
 
@@ -194,6 +196,8 @@ Scenario IDs of `openspec/changes/visual-polish-3d-brand/specs/brand-theme/spec.
 | THEME-33 | Logo adapts to the theme | - | - | `component/brand/logo.test.tsx`: every shape of the logo and of the mark is filled with currentColor and the markup holds no color literal; the wordmark is drawn as paths, not text; the text color the logo inherits keeps at least 3:1 on the page background in the %s theme | `e2e/brand.spec.ts`: the logo takes the text color of the active theme (differs between light and dark, equals the body text color) | - |
 | THEME-34 | Logo accessible name | - | - | `component/brand/logo.test.tsx`: announced as TwinES when given a title; hidden from assistive technology (aria-hidden, not focusable) without a title<br>`component/brand/logo-placement.test.tsx`: the shell logo is hidden because the link text already names the product; the sign-in and sign-up logo is announced once as TwinES because no adjacent text names the product | `e2e/brand.spec.ts`: the logo on /sign-in and /sign-up is announced as TwinES | - |
 | THEME-35 | Site icon | - | - | - | `e2e/brand.spec.ts`: the SVG icon is served (200, image/svg+xml), every icon link in the head points to /icon.svg, and no request for /favicon.ico is made | - |
+| THEME-36 | No third-party font requests | - | - | - | `e2e/brand.spec.ts`: every font file is requested from the application's own origin, at least one web font really loads, and no request of the page goes to another origin | - |
+| THEME-37 | Fallback text while loading | - | - | - | `e2e/brand.spec.ts`: with every font file blocked by `page.route`, the heading, the form fields and the button stay visible, the computed font stack ends in system fallbacks, no web font is loaded and the page does not overflow horizontally | - |
 
 ## Notes
 

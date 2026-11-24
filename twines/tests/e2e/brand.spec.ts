@@ -1,7 +1,14 @@
 import type { Page, Request } from "@playwright/test";
 import { seedOwnerAccount } from "./support/accounts";
-import { open, signInApi } from "./support/app";
+import { ORIGIN, open, signInApi } from "./support/app";
 import { expect, test } from "./support/test";
+
+const FONT_FILE = /\.(?:woff2?|ttf|otf)(?:\?|$)/i;
+const isFontRequest = (request: Request) => request.resourceType() === "font" || FONT_FILE.test(request.url());
+
+/** Web font files the page has really loaded: next/font also registers a local fallback face, which is not one. */
+const loadedWebFonts = (page: Page) =>
+  page.evaluate(() => [...document.fonts].filter((face) => face.status === "loaded" && !/fallback/i.test(face.family)).length);
 
 /** Records every request the page makes while `action` runs and the network settles. */
 async function collectRequests(page: Page, action: () => Promise<void>): Promise<Request[]> {
@@ -42,10 +49,9 @@ test.describe("logo", () => {
 
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    const dark = await logoColor();
+    await expect.poll(logoColor).not.toBe(light);
 
-    expect(dark).toBe(await bodyColor());
-    expect(dark).not.toBe(light);
+    expect(await logoColor()).toBe(await bodyColor());
   });
 });
 
@@ -63,5 +69,39 @@ test.describe("site icon", () => {
     expect(await response.text()).toContain("<svg");
 
     expect(requests.map((request) => new URL(request.url()).pathname)).not.toContain("/favicon.ico");
+  });
+});
+
+test.describe("typography", () => {
+  test("THEME-36 every font file comes from the application's own origin", async ({ page }) => {
+    const requests = await collectRequests(page, () => open(page, "/sign-in"));
+
+    const fonts = requests.filter(isFontRequest);
+    expect(fonts.length, "the page requests at least one font file").toBeGreaterThan(0);
+    for (const font of fonts) expect(new URL(font.url()).origin).toBe(ORIGIN);
+    const foreign = requests.filter((request) => new URL(request.url()).origin !== ORIGIN);
+    expect(foreign.map((request) => request.url())).toEqual([]);
+    expect(await loadedWebFonts(page)).toBeGreaterThan(0);
+  });
+
+  test("THEME-37 text stays visible in a fallback font and the layout holds when the font file is blocked", async ({ page }) => {
+    await page.route(FONT_FILE, (route) => route.abort());
+    await open(page, "/sign-in");
+
+    const heading = page.getByRole("heading", { name: "Sign in" });
+    await expect(heading).toBeVisible();
+    const style = await heading.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return { visibility: computed.visibility, opacity: computed.opacity, family: computed.fontFamily };
+    });
+    expect(style.visibility).toBe("visible");
+    expect(style.opacity).toBe("1");
+    expect(style.family).toMatch(/system-ui|sans-serif/i);
+    expect(await loadedWebFonts(page)).toBe(0);
+
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
