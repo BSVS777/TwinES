@@ -16,7 +16,9 @@ vi.mock("@react-three/fiber", () => ({
 }));
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  OrbitControls: ({ autoRotate }: { autoRotate?: boolean }) => <div data-testid="orbit-controls" data-auto-rotate={String(autoRotate)} />,
+}));
+vi.mock("@/components/vehicle-health/three/CameraRig", () => ({
+  CameraRig: ({ autoRotate }: { autoRotate: boolean }) => <div data-testid="camera-rig" data-auto-rotate={String(autoRotate)} />,
 }));
 vi.mock("@/components/vehicle-health/VehicleScene", () => ({
   VehicleScene: ({ model }: { model: { bodyType: string } }) => <div data-testid="vehicle-scene" data-body-type={model.bodyType} />,
@@ -64,7 +66,7 @@ describe("VehicleHealthWithModel", () => {
     vi.mocked(useWebGLSupport).mockReturnValue(true);
     renderPage();
     await screen.findByTestId("vehicle-scene");
-    expect(screen.getByTestId("orbit-controls")).toHaveAttribute("data-auto-rotate", "true");
+    expect(screen.getByTestId("camera-rig")).toHaveAttribute("data-auto-rotate", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "Brake pads: Green" }));
 
@@ -74,7 +76,7 @@ describe("VehicleHealthWithModel", () => {
     expect(panel()).toHaveTextContent("24,000 km left");
     expect(panel()).toHaveTextContent("580 days left");
     expect(panel()).toHaveTextContent("2028-06-22");
-    expect(screen.getByTestId("orbit-controls")).toHaveAttribute("data-auto-rotate", "false");
+    expect(screen.getByTestId("camera-rig")).toHaveAttribute("data-auto-rotate", "false");
   });
 
   it("VIEW-05 selecting a part in the list updates the panel and highlights its hotspot", async () => {
@@ -88,7 +90,7 @@ describe("VehicleHealthWithModel", () => {
     expect(panel()).toHaveTextContent("Engine oil");
     expect(screen.getByRole("button", { name: "Engine oil: Red" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Brake pads: Green" })).toHaveAttribute("aria-pressed", "false");
-    await waitFor(() => expect(screen.getByTestId("orbit-controls")).toHaveAttribute("data-auto-rotate", "false"));
+    await waitFor(() => expect(screen.getByTestId("camera-rig")).toHaveAttribute("data-auto-rotate", "false"));
   });
 
   describe("service action wiring", () => {
@@ -161,6 +163,6 @@ describe("VehicleHealthWithModel", () => {
 
     await screen.findByTestId("vehicle-scene");
 
-    expect(screen.getByTestId("orbit-controls")).toHaveAttribute("data-auto-rotate", "false");
+    expect(screen.getByTestId("camera-rig")).toHaveAttribute("data-auto-rotate", "false");
   });
 });

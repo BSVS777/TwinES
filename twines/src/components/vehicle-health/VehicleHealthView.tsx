@@ -55,7 +55,7 @@ export function VehicleHealthView({
 
       <div className={styles.columns}>
         <div className={styles.visual}>
-          <Visual bodyType={vehicle.bodyType} parts={parts} selectedPartId={selectedPartId} onSelect={setSelectedPartId} />
+          <Visual bodyType={vehicle.bodyType} make={vehicle.make} model={vehicle.model} parts={parts} selectedPartId={selectedPartId} onSelect={setSelectedPartId} />
           <PartDetailPanel
             part={selectedPart}
             canMarkServiced={canMarkServiced}

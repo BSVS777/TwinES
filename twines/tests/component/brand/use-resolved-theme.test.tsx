@@ -13,8 +13,9 @@ vi.mock("@react-three/fiber", () => ({
 
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  OrbitControls: () => null,
 }));
+
+vi.mock("@/components/vehicle-health/three/CameraRig", () => ({ CameraRig: () => null }));
 
 vi.mock("@/components/vehicle-health/VehicleScene", () => ({
   VehicleScene: ({ theme }: { theme?: string }) => <div data-testid="vehicle-scene" data-theme-prop={theme ?? "none"} />,
@@ -78,7 +79,7 @@ describe("Vehicle3D theme wiring", () => {
   it("THEME-08 gives the scene the resolved theme and follows it", async () => {
     stubMatchMedia(false);
     root.setAttribute("data-theme", "light");
-    render(<Vehicle3D bodyType="sedan" parts={PART_ROWS} selectedPartId={null} onSelect={() => undefined} />);
+    render(<Vehicle3D bodyType="sedan" make="Unknown" model="Unknown" parts={PART_ROWS} selectedPartId={null} onSelect={() => undefined} />);
     expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-theme-prop", "light");
 
     await setTheme("dark");

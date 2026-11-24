@@ -86,6 +86,27 @@ describe("VehicleHealthView", () => {
     expect(selectedPanel()).toHaveTextContent("Coolant");
   });
 
+  it("VIEW-03 passes the make and model with the body type to the visual, so the viewer can resolve a shell", () => {
+    vi.mocked(useWebGLSupport).mockReturnValue(true);
+    const Vehicle3D = vi.fn((props: VehicleVisualProps) => <p>3D model for {props.model}</p>);
+    renderView({ Vehicle3D });
+
+    expect(Vehicle3D.mock.calls[0][0]).toMatchObject({ make: "Toyota", model: "Corolla", bodyType: "pickup" });
+  });
+
+  it("VIEW-05 keeps list selection working with the container: the list highlights, the visual receives the selection and nothing else moves", () => {
+    vi.mocked(useWebGLSupport).mockReturnValue(true);
+    const Vehicle3D = vi.fn(({ selectedPartId }: VehicleVisualProps) => <p>3D selected: {selectedPartId ?? "none"}</p>);
+    renderView({ Vehicle3D });
+    expect(screen.getByText("3D selected: none")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Brake pads" }));
+
+    expect(selectedPanel()).toHaveTextContent("Brake pads");
+    expect(screen.getByRole("button", { name: "Brake pads" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("3D selected: brake-pads")).toBeInTheDocument();
+  });
+
   it("shows the 2D diagram instead of the 3D component when WebGL is unavailable", () => {
     const Vehicle3D = vi.fn(() => <p>3D model</p>);
     renderView({ Vehicle3D });

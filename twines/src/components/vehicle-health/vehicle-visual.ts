@@ -9,6 +9,9 @@ import type { PartRow } from "./part-rows";
  */
 export interface VehicleVisualProps {
   bodyType: BodyType;
+  /** Free text from the vehicle record; the 3D viewer matches both to a specific model. */
+  make: string;
+  model: string;
   parts: readonly PartRow[];
   selectedPartId: PartId | null;
   onSelect: (partId: PartId) => void;

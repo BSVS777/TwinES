@@ -16,6 +16,7 @@ const SWATCHES = [
   { file: `${VEHICLE_HEALTH}/HealthSummary.module.css`, statusSelector: ".overdue", ringSelector: ".overdue" },
   { file: `${VEHICLE_HEALTH}/PartDetailPanel.module.css`, statusSelector: ".overdue", ringSelector: ".overdue" },
   { file: `${VEHICLE_HEALTH}/VehicleDiagram2D.module.css`, statusSelector: ".zone .shape", ringSelector: ".shape" },
+  { file: `${VEHICLE_HEALTH}/Vehicle3D.module.css`, statusSelector: ".hotspotFilled", ringSelector: ".hotspotFilled" },
 ] as const;
 
 /** Status-colored graphics that sit on another drawn shape, not on the page surface, so no ring applies. */
