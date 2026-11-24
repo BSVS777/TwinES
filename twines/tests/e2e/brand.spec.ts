@@ -70,6 +70,25 @@ test.describe("site icon", () => {
 
     expect(requests.map((request) => new URL(request.url()).pathname)).not.toContain("/favicon.ico");
   });
+
+  test("THEME-35 the served icon drops the needle and the hub at tab-icon sizes and keeps them at larger sizes", async ({ page }) => {
+    const icon = await (await page.request.get("/icon.svg")).text();
+    const withoutDetail = icon.replace(/<path class="detail"[^>]*\/>/g, "");
+    expect(withoutDetail.length, "the served icon marks its needle and hub as detail").toBeLessThan(icon.length);
+    const asImage = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+
+    // A browser tab loads the icon as an image, so the media query sees the rendered size, as it does here.
+    async function render(svg: string, size: number) {
+      await page.setContent(`<body style="margin:0"><img id="icon" src="${asImage(svg)}" width="${size}" height="${size}">`);
+      await page.evaluate(() => (document.getElementById("icon") as HTMLImageElement).decode());
+      return page.locator("#icon").screenshot();
+    }
+
+    for (const size of [16, 24]) {
+      expect((await render(icon, size)).equals(await render(withoutDetail, size)), `${size} px icon has no needle`).toBe(true);
+    }
+    expect((await render(icon, 32)).equals(await render(withoutDetail, 32)), "32 px icon keeps the needle").toBe(false);
+  });
 });
 
 test.describe("typography", () => {

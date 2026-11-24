@@ -4,10 +4,14 @@
     @media (prefers-color-scheme: dark) {
       path { fill: #8aabff; }
     }
+    /* The needle and the hub fill in and read as a blob below about 24 px: keep only the brackets and the arc there. */
+    @media (max-width: 24px) {
+      .detail { display: none; }
+    }
   </style>
   <path d="M14 3H9.5A6.5 6.5 0 0 0 3 9.5V22.5A6.5 6.5 0 0 0 9.5 29H14V26H9.5A3.5 3.5 0 0 1 6 22.5V9.5A3.5 3.5 0 0 1 9.5 6H14Z"/>
   <path d="M14 3H9.5A6.5 6.5 0 0 0 3 9.5V22.5A6.5 6.5 0 0 0 9.5 29H14V26H9.5A3.5 3.5 0 0 1 6 22.5V9.5A3.5 3.5 0 0 1 9.5 6H14Z" transform="matrix(-1 0 0 1 32 0)"/>
   <path d="M11.38 21.91A7.5 7.5 0 1 1 20.62 21.91L18.77 19.55A4.5 4.5 0 1 0 13.23 19.55Z"/>
-  <path d="M15.36 15.36L17.83 12.89L19.11 14.17L16.64 16.64Z"/>
-  <path d="M14 16A2 2 0 1 1 18 16A2 2 0 1 1 14 16Z"/>
+  <path class="detail" d="M15.36 15.36L17.83 12.89L19.11 14.17L16.64 16.64Z"/>
+  <path class="detail" d="M14 16A2 2 0 1 1 18 16A2 2 0 1 1 14 16Z"/>
 </svg>
