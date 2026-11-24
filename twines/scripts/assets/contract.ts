@@ -86,7 +86,7 @@ function sameRotation(a: readonly number[], b: readonly number[]): boolean {
 const nodesOf = (document: Document) => document.getRoot().listNodes();
 const named = (document: Document, name: string) => nodesOf(document).filter((node) => node.getName() === name);
 
-function trianglesOf(document: Document): number {
+export function trianglesOf(document: Document): number {
   let total = 0;
   for (const node of nodesOf(document)) {
     for (const primitive of node.getMesh()?.listPrimitives() ?? []) {

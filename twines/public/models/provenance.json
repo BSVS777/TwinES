@@ -1,0 +1,56 @@
+[
+  {
+    "file": "sedan-corolla.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "sedan-corolla"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-24",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "engine-bay.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "sedan-corolla"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-24",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "wheel-brake.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "sedan-corolla"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-24",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  }
+]

@@ -1,4 +1,5 @@
-import type { AssemblyAsset, VehicleAssetManifest } from "./types";
+import corolla from "../../../../tools/blender/presets/sedan-corolla.json";
+import type { AssemblyAsset, ShellAsset, VehicleAssetManifest } from "./types";
 
 /**
  * Engine bay: six selectable parts spread over about 0.9 by 1.0 m. Anchors are the top of each part's
@@ -36,11 +37,22 @@ const WHEEL_BRAKE: AssemblyAsset = {
 };
 
 /**
- * The production manifest. Shells arrive with their GLBs (the Corolla first), and systems are added together
- * with the system hotspots; until then the resolver finds no shell and the viewer draws the primitive model.
+ * The Toyota Corolla shell. The placements are the preset JSON the generator also reads, so the anchors in
+ * the GLB and the transforms here cannot drift apart; the contract check compares them on the real file.
+ */
+const SEDAN_COROLLA: ShellAsset = {
+  id: "sedan-corolla",
+  file: "/models/sedan-corolla.glb",
+  match: { kind: "specific", make: "Toyota", model: "Corolla", bodyType: "sedan" },
+  placements: corolla.placements as unknown as ShellAsset["placements"],
+};
+
+/**
+ * The production manifest. The Corolla is the first shell; systems are added together with the system
+ * hotspots, so every part is still a loose part until then.
  */
 export const MANIFEST: VehicleAssetManifest = {
-  shells: [],
+  shells: [SEDAN_COROLLA],
   assemblies: [ENGINE_BAY, WHEEL_BRAKE],
   systems: [],
 };
