@@ -90,7 +90,15 @@ All under `C:/Users/uyv31/Downloads/Proyecto PS/twines/tools/blender/out/screens
 | System assemblies (engine bay, wheel and brake) | GO with the procedural pipeline | Budget, node contract and runtime criteria are met with a wide margin (under 5% of the size budget), the parts are separable and legible, and the pipeline is reproducible from the committed generator. The look is schematic; it can be polished inside the planned generator work without changing names or budgets |
 | Vehicle shells | PARTIAL-GO, conditional on the visual verdict | Everything measurable passes (36 KB, 4.5k triangles, contract, load). Only the Look criterion is open. Recommendation: accept the parametric path and spend a bounded refinement pass on the visible defects (C-pillar and rear-window shoulders, glass shape, nose, character line, arch interior) during the 11-24 generator work; switch to the Kenney Car Kit fallback only if the user rejects the look after seeing the screenshots. A Kenney switch needs the download authorization of task 4.8 and adds the `kenney.py` path |
 
-No fallback was recorded in this document, because nothing was decided yet. Tasks 4.7 and 4.8 stay open until the user answers.
+## User decision (sign-off 4.6, 2026-11-23)
+
+| Item | Decision |
+|------|----------|
+| Vehicle shells | PARTIAL-GO: keep the parametric generator and run a bounded look-refinement pass (C-pillar and rear-window shoulders, glass shape, nose, character line, arch interior) before the final Corolla export of PR 9. No Kenney fallback (task 4.8 skipped) |
+| System assemblies | GO with the procedural pipeline (no code-built fallback, no spec amendment for ASSET-19 and ASSET-20) |
+| Font | Manrope approved |
+| Logo | Concept approved: two mirrored rounded halves around a wheel or gauge arc; final mark reviewed in PR 6 |
+| Font download | Authorized once, from the `@fontsource-variable/manrope` npm package (task 6.1) |
 
 ## What the user must decide for task 4.6
 
