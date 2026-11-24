@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LogoMark } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/brand/ThemeToggle";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import styles from "./app-shell.module.css";
@@ -15,6 +16,8 @@ export function AppShell({ email, children }: AppShellProps) {
     <>
       <header className={styles.header}>
         <Link href="/vehicles" className={styles.brand}>
+          {/* Hidden from assistive technology: the link text already names the product. */}
+          <LogoMark className={styles.logo} />
           TwinES
         </Link>
         <div className={styles.account}>
