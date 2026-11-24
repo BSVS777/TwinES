@@ -22,6 +22,33 @@ def curve(x, points):
     return points[-1][1]
 
 
+def smooth(x, points):
+    """Monotone cubic interpolation (Fritsch-Carlson) through ``(x, value)`` points sorted by ascending x.
+
+    Unlike ``curve`` it has no flat spot at every control point, so a profile through few points reads as one
+    flowing line (a hood, a roof) and never overshoots between them. Clamped outside the points.
+    """
+    if x <= points[0][0]:
+        return points[0][1]
+    if x >= points[-1][0]:
+        return points[-1][1]
+    h = [b[0] - a[0] for a, b in zip(points, points[1:])]
+    delta = [(b[1] - a[1]) / w for (a, b), w in zip(zip(points, points[1:]), h)]
+    slope = [delta[0]]
+    for i in range(1, len(points) - 1):
+        if delta[i - 1] * delta[i] <= 0:
+            slope.append(0.0)
+        else:
+            w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            slope.append((w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i]))
+    slope.append(delta[-1])
+    i = next(k for k in range(len(h)) if x <= points[k + 1][0])
+    t = (x - points[i][0]) / h[i]
+    t2, t3 = t * t, t * t * t
+    return ((2 * t3 - 3 * t2 + 1) * points[i][1] + (t3 - 2 * t2 + t) * h[i] * slope[i]
+            + (-2 * t3 + 3 * t2) * points[i + 1][1] + (t3 - t2) * h[i] * slope[i + 1])
+
+
 def ring(hw_bottom, hw_top, z0, z1, r_bottom, r_top):
     """Closed rounded-trapezoid cross-section as (y, z) points, starting at the top-right corner."""
     half_height = (z1 - z0) / 2

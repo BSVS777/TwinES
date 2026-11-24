@@ -15,16 +15,16 @@
     "wheelWidth": 0.205
   },
   "profile": {
-    "noseHeight": 0.64,
-    "hoodHeight": 0.93,
-    "beltline": 0.95,
-    "deckHeight": 0.96,
-    "tailHeight": 0.8,
-    "windshieldBaseX": 0.9,
-    "roofFrontX": 0.2,
-    "roofRearX": -0.95,
-    "rearWindowBaseX": -1.5,
-    "pillarBX": -0.33,
+    "noseHeight": 0.74,
+    "hoodHeight": 0.95,
+    "beltline": 0.97,
+    "deckHeight": 0.98,
+    "tailHeight": 0.84,
+    "windshieldBaseX": 1.15,
+    "roofFrontX": 0.3,
+    "roofRearX": -0.9,
+    "rearWindowBaseX": -1.55,
+    "pillarBX": -0.25,
     "tumblehome": 0.2,
     "cornerRadius": 0.16,
     "roofCornerRadius": 0.12,
@@ -43,7 +43,7 @@
   },
   "placements": {
     "engine-bay": [
-      { "position": [1.0, 0.55, 0.0], "rotation": [0, 0, 0], "scale": [1, 1, 1] }
+      { "position": [1.4, 0.5, 0.0], "rotation": [0, 0, 0], "scale": [1, 1, 1] }
     ],
     "wheel-brake": [
       { "position": [1.385, 0.32, 0.765], "rotation": [0, 0, 0], "scale": [1, 1, 1] },

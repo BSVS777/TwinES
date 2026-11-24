@@ -1,7 +1,8 @@
 """Brand PBR materials by role. Names are roles, never brands (Decision 9).
 
 Only features the locally served runtime supports are used: no clear-coat, no transmission, and the
-glass is plain alpha blending.
+glass is plain alpha blending, tinted and mostly opaque enough to read as glass in front of the dark
+interior the shell keeps behind it (``shell-trim`` lines every window pocket).
 """
 
 import bpy
@@ -11,7 +12,7 @@ MARK = "twines_gen"
 # role: (base color RGBA, metallic, roughness, alpha, emission strength)
 ROLES = {
     "paint": ((0.46, 0.55, 0.72, 1.0), 0.45, 0.32, 1.0, 0.0),
-    "glass": ((0.06, 0.09, 0.13, 1.0), 0.0, 0.08, 0.38, 0.0),
+    "glass": ((0.025, 0.04, 0.06, 1.0), 0.0, 0.04, 0.8, 0.0),
     "trim-dark": ((0.035, 0.04, 0.05, 1.0), 0.2, 0.5, 1.0, 0.0),
     "rubber": ((0.02, 0.02, 0.022, 1.0), 0.0, 0.85, 1.0, 0.0),
     "metal-cast": ((0.62, 0.65, 0.7, 1.0), 1.0, 0.38, 1.0, 0.0),

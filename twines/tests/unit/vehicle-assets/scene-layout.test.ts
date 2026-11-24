@@ -31,8 +31,8 @@ describe("buildSceneLayout part hotspots", () => {
   it("VIEW-10 puts a part's hotspot at the assembly placement applied to the part's local anchor", () => {
     const { parts } = buildSceneLayout(FULL, COROLLA);
 
-    // engine-bay placement [1.0, 0.55, 0] plus the local anchor of engine-oil [-0.017, 0.217, -0.008]
-    near(parts["engine-oil"]!.position, [0.983, 0.767, -0.008]);
+    // engine-bay placement [1.4, 0.5, 0] plus the local anchor of engine-oil [-0.017, 0.217, -0.008]
+    near(parts["engine-oil"]!.position, [1.383, 0.717, -0.008]);
     // wheel-brake front placement [1.385, 0.32, 0.765] plus the local anchor of tires [0, 0.32, 0]
     near(parts.tires!.position, [1.385, 0.64, 0.765]);
   });
@@ -102,15 +102,15 @@ describe("buildSceneLayout systems", () => {
     const engine = systems.find((system) => system.id === "engine-bay");
     expect(engine?.label).toBe("Engine bay");
     expect(engine?.partIds).toEqual(ENGINE_SYSTEM.partIds);
-    near(engine!.anchor, [1.0, 0.85, 0.0]);
+    near(engine!.anchor, [1.4, 0.8, 0.0]);
   });
 
   it("builds the focus box from the local bounds placed on the shell plus a margin", () => {
     const engine = buildSceneLayout(FULL, COROLLA).systems.find((system) => system.id === "engine-bay")!;
 
-    // local bounds min [-0.45, -0.23, -0.522] max [0.49, 0.25, 0.522] placed at [1.0, 0.55, 0.0]
-    near(engine.focusBox.min, [0.55 - FOCUS_BOX_MARGIN, 0.32 - FOCUS_BOX_MARGIN, -0.522 - FOCUS_BOX_MARGIN]);
-    near(engine.focusBox.max, [1.49 + FOCUS_BOX_MARGIN, 0.8 + FOCUS_BOX_MARGIN, 0.522 + FOCUS_BOX_MARGIN]);
+    // local bounds min [-0.45, -0.23, -0.522] max [0.49, 0.25, 0.522] placed at [1.4, 0.5, 0.0]
+    near(engine.focusBox.min, [0.95 - FOCUS_BOX_MARGIN, 0.27 - FOCUS_BOX_MARGIN, -0.522 - FOCUS_BOX_MARGIN]);
+    near(engine.focusBox.max, [1.89 + FOCUS_BOX_MARGIN, 0.75 + FOCUS_BOX_MARGIN, 0.522 + FOCUS_BOX_MARGIN]);
   });
 
   it("encloses the rotated and scaled bounds in an axis-aligned box", () => {

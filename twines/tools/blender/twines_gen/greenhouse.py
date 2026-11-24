@@ -30,7 +30,7 @@ def _side_windows(cabin_top, d, p):
     cap = d["height"] - SIDE_ROOF_MARGIN
 
     def top(x):
-        return min(cap, loft.curve(x, cabin_top) - SIDE_PILLAR_MARGIN)
+        return min(cap, loft.smooth(x, cabin_top) - SIDE_PILLAR_MARGIN)
 
     low, high = p["rearWindowBaseX"], p["windshieldBaseX"]
     xs = [low + (high - low) * i / 400 for i in range(401)]
@@ -66,8 +66,11 @@ def _screen_grid(x_start, x_end, half_width):
     return grid
 
 
-def build(body_surface, cabin_top, cabin_width, d, p):
-    """Return ``(glass_bmesh, cutter_bmesh)`` for the windshield, the rear window and the four side windows."""
+def build(body_surface, cabin_top, cabin_width, d, p, pocket_index=1):
+    """Return ``(glass_bmesh, cutter_bmesh)`` for the windshield, the rear window and the four side windows.
+
+    The pocket faces carry ``pocket_index`` so the shell can tell them from paint after the boolean cut.
+    """
     spans, top, floor = _side_windows(cabin_top, d, p)
 
     def half_width(x):
@@ -83,5 +86,5 @@ def build(body_surface, cabin_top, cabin_width, d, p):
     for grid, direction in panels:
         hits, normals = body_surface.project(grid, direction)
         surface.sheet(glass, hits, normals, direction, GLASS_RECESS)
-        surface.cutter(cutters, hits, direction, POCKET_LIFT, POCKET_DEPTH, material_index=1)
+        surface.cutter(cutters, hits, direction, POCKET_LIFT, POCKET_DEPTH, material_index=pocket_index)
     return glass, cutters

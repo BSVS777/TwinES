@@ -10,8 +10,9 @@ How the look is made (task 4.10):
 2. The wheel arches are subtracted in the same pass.
 3. Glass grids are cast onto that surface; their slabs are subtracted as pockets and the glass sheets sit
    inside the pockets.
-4. Lamps, grille, intake, bumper insert and sills are decals cast onto the final surface.
-5. The union is split by material index into body and cabin, and the faces inside the wheel arches move to the
+4. The pockets are dark trim, so the glass is tinted glass in front of a dark interior, not a painted panel.
+5. Lamps, grille, intake, bumper insert and sills are decals cast onto the final surface.
+6. The union is split by material index into body and cabin, and the faces inside the wheel arches move to the
    dark trim piece, so the wells read as wells.
 """
 
@@ -23,7 +24,8 @@ from mathutils import Euler, Matrix, Vector
 
 from . import fascia, greenhouse, loft, materials, naming, scene, surface
 
-PAINT, CABIN = 0, 1
+PAINT, CABIN, POCKET = 0, 1, 2  # material slots of the work meshes: the union keeps them apart by material identity
+WORK_MATERIALS = tuple(f"twines-gen-work-{name}" for name in ("body", "cabin", "pocket"))
 PILLAR_B_HALF_WIDTH = 0.05
 CABIN_SINK = 0.12  # how far the cabin base sits below the beltline, hidden inside the body
 CABIN_TOP_SINK = 0.04  # the cabin ends this far below the hood and the deck, so it emerges cleanly
@@ -33,6 +35,8 @@ ENDS = (0.0, 0.012, 0.035, 0.07, 0.115, 0.17, 0.24, 0.34)
 # (height along the flank from 0 to 1, outward offset in metres): a belly, then a crease and a small tuck.
 FLANK = ((0.22, 0.008), (0.5, 0.013), (0.72, 0.017), (0.78, -0.004))
 CROWN, ROOF_CROWN = 0.012, 0.02
+ROOF_PEAK = 0.55  # the roof is highest this far from its rear end, as a fraction of its length
+ROOF_DROP = (0.04, 0.025)  # how far below the full height the rear and front ends of the roof sit: the arch
 ARCH_LIFT = 0.012  # the arch centre sits a little above the axle
 ARCH_INNER_Y, ARCH_DEPTH = 0.60, 0.40  # the wells stop 6 cm behind the tire, not at the middle of the car
 SOFTEN_WIDTH = 0.010
@@ -56,11 +60,19 @@ def _tip(e):
     return max(MIN_TIP, math.sqrt(1 - (1 - e / END_ROUND) ** 2))
 
 
+def _body_top(d, p):
+    """The body's top line, tail to nose: a short deck, then a hood that falls in one line from the cowl to the nose."""
+    half = d["length"] / 2
+    hood_run = half - p["windshieldBaseX"]
+    return [(-half, p["tailHeight"]), (-half + 0.4, p["deckHeight"]), (p["rearWindowBaseX"], p["deckHeight"]),
+            (p["windshieldBaseX"], p["hoodHeight"]),
+            (p["windshieldBaseX"] + hood_run * 0.5, p["hoodHeight"] - (p["hoodHeight"] - p["noseHeight"]) * 0.30),
+            (half - 0.3, p["noseHeight"] + 0.07), (half, p["noseHeight"])]
+
+
 def _body_stations(d, p):
     half, hw = d["length"] / 2, d["width"] / 2
-    top = [(-half, p["tailHeight"]), (-half + 0.4, p["deckHeight"]), (p["rearWindowBaseX"], p["deckHeight"]),
-           (p["windshieldBaseX"], p["hoodHeight"]), (half - 0.8, p["hoodHeight"] - 0.03),
-           (half - 0.3, p["noseHeight"] + 0.1), (half, p["noseHeight"])]
+    top = _body_top(d, p)
     bottom = [(-half, 0.3), (-half + 0.35, d["groundClearance"]), (half - 0.35, d["groundClearance"]), (half, 0.32)]
     plan = [(-half, 0.74), (-half + 0.04, 0.83), (-half + 0.12, 0.91), (-half + 0.28, 0.97), (-half + 0.55, 1.0),
             (half - 0.55, 1.0), (half - 0.28, 0.97), (half - 0.12, 0.91), (half - 0.04, 0.82), (half, 0.72)]
@@ -69,7 +81,7 @@ def _body_stations(d, p):
     middle = [front[-1] + (rear[0] - front[-1]) * i / 27 for i in range(1, 27)]
     stations = []
     for x in front + middle + rear:
-        z0, z1 = loft.curve(x, bottom), loft.curve(x, top)
+        z0, z1 = loft.curve(x, bottom), loft.smooth(x, top)
         factor = _tip(min(half - x, x + half))
         mid, span = (z0 + z1) / 2, (z1 - z0) / 2 * factor
         stations.append({
@@ -93,8 +105,10 @@ def _cabin_profile(d, p):
     """Return ``(top, width)``: the cabin roof height and half width against x (ascending x)."""
     base = d["width"] / 2 - 0.07
     roof_hw = base - p["tumblehome"]
-    top = [(p["rearWindowBaseX"], p["deckHeight"] - CABIN_TOP_SINK), (p["roofRearX"], d["height"]),
-           (p["roofFrontX"], d["height"]), (p["windshieldBaseX"], p["hoodHeight"] - CABIN_TOP_SINK)]
+    peak = p["roofRearX"] + ROOF_PEAK * (p["roofFrontX"] - p["roofRearX"])
+    top = [(p["rearWindowBaseX"], p["deckHeight"] - CABIN_TOP_SINK), (p["roofRearX"], d["height"] - ROOF_DROP[0]),
+           (peak, d["height"]), (p["roofFrontX"], d["height"] - ROOF_DROP[1]),
+           (p["windshieldBaseX"], p["hoodHeight"] - CABIN_TOP_SINK)]
     width = [(p["rearWindowBaseX"], base - 0.12), (p["roofRearX"], roof_hw), (p["roofFrontX"], roof_hw),
              (p["windshieldBaseX"], base - 0.12)]
     return top, width
@@ -104,20 +118,31 @@ def _cabin_stations(d, p, xs, top, width):
     base = d["width"] / 2 - 0.07
     z0 = p["beltline"] - CABIN_SINK
     return [
-        {"x": x, "hw_bottom": base, "hw_top": loft.curve(x, width), "z0": z0, "z1": loft.curve(x, top),
+        {"x": x, "hw_bottom": base, "hw_top": loft.curve(x, width), "z0": z0, "z1": loft.smooth(x, top),
          "r_bottom": 0.04, "r_top": p["roofCornerRadius"], "crown": ROOF_CROWN}
         for x in xs
     ]
 
 
 def _work_object(collection, name, bm):
-    """A temporary paint mesh with two slots (body, cabin) so the union can tell them apart afterwards."""
+    """A temporary mesh with one slot per piece (body, cabin, glass pockets) so the union can tell them apart.
+
+    The slots must hold different materials: Blender's boolean maps the operand's slots by material identity,
+    so two slots with the same material collapse into slot 0 and every piece comes out as ``PAINT``.
+    """
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
-    mesh.materials.append(materials.get("paint"))
-    mesh.materials.append(materials.get("paint"))
+    for work in WORK_MATERIALS:
+        mesh.materials.append(bpy.data.materials.get(work) or bpy.data.materials.new(work))
     return scene.new_object(collection, name, mesh)
+
+
+def _drop_work_materials():
+    for work in WORK_MATERIALS:
+        material = bpy.data.materials.get(work)
+        if material is not None:
+            bpy.data.materials.remove(material)
 
 
 def _discard(*objects):
@@ -214,7 +239,7 @@ def _paint_surface(blender_scene, collection, preset):
     _bake(blender_scene, body)
     _discard(cabin, arches)
 
-    glass_bm, pockets_bm = greenhouse.build(surface.Surface(body), top, width, d, p)
+    glass_bm, pockets_bm = greenhouse.build(surface.Surface(body), top, width, d, p, pocket_index=POCKET)
     pockets = _work_object(collection, "detail-work-pockets", pockets_bm)
     _boolean(body, "DIFFERENCE", pockets)
     _bake(blender_scene, body)
@@ -231,12 +256,14 @@ def build(preset, blender_scene, collection):
     trim_bm, lights_bm = fascia.build(surface.Surface(work))
     work_bm = bmesh.new()
     work_bm.from_mesh(work.data)
-    cabin_bm, body_bm = loft.extract(work_bm, CABIN), loft.extract(work_bm, PAINT)
+    cabin_bm, body_bm, pockets_bm = loft.extract(work_bm, CABIN), loft.extract(work_bm, PAINT), loft.extract(work_bm, POCKET)
     work_bm.free()
     _discard(work)
     wells_bm = _take_wells(body_bm, preset)
     loft.append(trim_bm, wells_bm)
+    loft.append(trim_bm, pockets_bm)  # the pockets around the glass are dark, so the glass reads as tinted, not painted
     wells_bm.free()
+    pockets_bm.free()
 
     scene.soften(scene.mesh_object(collection, "shell-body", body_bm, "paint", root), SOFTEN_WIDTH)
     scene.soften(scene.mesh_object(collection, "shell-cabin", cabin_bm, "paint", root), SOFTEN_WIDTH)
@@ -244,3 +271,4 @@ def build(preset, blender_scene, collection):
     scene.mesh_object(collection, "shell-trim", trim_bm, "trim-dark", root)
     scene.mesh_object(collection, "shell-lights", lights_bm, "lens", root)
     _place_anchors(collection, preset)
+    _drop_work_materials()

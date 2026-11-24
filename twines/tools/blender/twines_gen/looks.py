@@ -6,9 +6,15 @@ loudly instead of waiting for someone to look at a screenshot:
 - the wheel arches carry no paint inside (a flat paint disc behind the wheel read as an empty hole);
 - the flank has a character line (a straight flank reads as a toy);
 - the nose is rounded in profile (a flat, tall fascia reads as blunt and boxy);
-- every glass panel is backed by the paint surface a few centimetres behind it, so it follows the
+- every glass panel is backed by the shell surface a few centimetres behind it, so it follows the
   greenhouse and sits inset (a glass box face floating over a hollow cabin does not);
 - no paint face is buried under the beltline (the cabin and the body are one clean union, no jagged crease).
+
+Task 11.9 adds three more, after the shell was seen in the app:
+
+- the cabin sits forward (a long hood with the cabin set back reads as a retro coupe, not a modern sedan);
+- the roof has an arch (a flat slab roof reads as a box);
+- the glass is backed by a dark interior, not by paint (glass over paint reads as an opaque gray panel).
 
 All rules read the generated meshes before the exporter applies its modifiers.
 """
@@ -26,6 +32,9 @@ MIN_FLANK_DEVIATION = 0.008
 MAX_NOSE_TAPER = 0.45  # fascia height at the tip, as a fraction of the height half a metre behind it
 GLASS_BACKING = (0.204, 0.25)  # distance from 0.2 m above a glass face to the paint behind it, in metres
 BELT_MARGIN = 0.08
+MIN_CAB_FORWARD = 0.72  # the front of the cabin, measured from the tail, as a fraction of the car length
+MIN_ROOF_ARCH = 0.015  # the roof centre rises at least this far above the mean of two probes near its ends, metres
+ROOF_PROBE = 0.12  # how far inside the roof ends those two probes sit
 
 
 class LookError(Exception):
@@ -107,7 +116,7 @@ def _check_nose(collection, preset, problems):
 
 def _check_glass(collection, problems):
     glass = _pieces(collection, "shell-glass")
-    paint = _pieces(collection, "shell-body", "shell-cabin")
+    paint = _pieces(collection, "shell-body", "shell-cabin", "shell-trim")
     if not glass or not glass[0].data.polygons:
         problems.append("the shell has no glass")
         return
@@ -119,6 +128,50 @@ def _check_glass(collection, problems):
             loose += 1
     if loose:
         problems.append(f"{loose} glass face(s) are not backed by the paint surface 4 to 50 mm behind them (they do not follow the greenhouse)")
+
+
+def _check_cab_forward(collection, preset, problems):
+    cabin = _pieces(collection, "shell-cabin")
+    if not cabin or not cabin[0].data.vertices:
+        problems.append("no 'shell-cabin' piece to check the cabin position on")
+        return
+    length = preset.dimensions["length"]
+    front = max(v.co.x for v in cabin[0].data.vertices)
+    fraction = (front + length / 2) / length
+    if fraction < MIN_CAB_FORWARD:
+        problems.append(f"the cabin sits too far back: its front is at {fraction:.1%} of the car length from the tail (need {MIN_CAB_FORWARD:.0%}), so the hood reads long")
+
+
+def _check_roof_arch(collection, preset, problems):
+    cabin = _pieces(collection, "shell-cabin")
+    if not cabin:
+        return
+    tree = _surface(cabin)
+    p = preset.profile
+    xs = (p["roofRearX"] + ROOF_PROBE, (p["roofRearX"] + p["roofFrontX"]) / 2, p["roofFrontX"] - ROOF_PROBE)
+    tops = [tree.ray_cast(Vector((x, 0.0, 3.0)), Vector((0.0, 0.0, -1.0)))[0] for x in xs]
+    if any(t is None for t in tops):
+        problems.append("roof probe found no surface")
+        return
+    arch = tops[1].z - (tops[0].z + tops[2].z) / 2
+    if arch < MIN_ROOF_ARCH:
+        problems.append(f"the roof is flat (arch {arch * 1000:.1f} mm, need {MIN_ROOF_ARCH * 1000:.0f} mm)")
+
+
+def _check_glass_interior(collection, problems):
+    glass = _pieces(collection, "shell-glass")
+    paint, dark = _pieces(collection, "shell-body", "shell-cabin"), _pieces(collection, "shell-trim")
+    if not glass or not glass[0].data.polygons or not paint or not dark:
+        return
+    paint_tree, dark_tree = _surface(paint), _surface(dark)
+    painted = 0
+    for center, normal, _verts in _faces(glass[0]):
+        start, back = center + normal * 0.2, -normal
+        on_dark, on_paint = dark_tree.ray_cast(start, back), paint_tree.ray_cast(start, back)
+        if on_dark[0] is None or (on_paint[0] is not None and on_paint[3] < on_dark[3]):
+            painted += 1
+    if painted:
+        problems.append(f"{painted} glass face(s) are backed by paint, not a dark interior: the glass reads as a flat painted panel")
 
 
 def _check_buried(collection, preset, problems):
@@ -136,6 +189,9 @@ def assert_shell_look(collection, preset) -> None:
     _check_nose(collection, preset, problems)
     _check_glass(collection, problems)
     _check_buried(collection, preset, problems)
+    _check_cab_forward(collection, preset, problems)
+    _check_roof_arch(collection, preset, problems)
+    _check_glass_interior(collection, problems)
     if problems:
         raise LookError(f"look rules violated in '{collection.name}':\n  " + "\n  ".join(problems))
 
