@@ -78,8 +78,17 @@ Use it for the sign-offs (11-30 and 12-03) and whenever a shell, the lighting or
 
 1. Generator renders (no app needed): from `twines/` run `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python tools/blender/generate.py -- --target <preset id> --out tools/blender/out --screenshots <absolute folder>`. The folder must be an absolute path. Look at the four views (front three-quarter, side, top, rear): proportions, glass, wheel arches and the nose and tail.
 2. App screenshots, light and dark: open the vehicle in a window of about 1280 by 900, switch the theme with the toggle in the header (or emulate the OS scheme), and capture the overview, the engine bay focused, the wheels focused and a keyboard-focused control (press Tab until a pill or the Back to overview button shows its focus ring).
-3. Vehicles to cover: `TWN-GRN` (the Corolla shell) and `TWN-OVR` (the generic sedan shell) today; every shell once the remaining ones exist.
+3. Vehicles to cover, one per shell: `TWN-GRN` (Corolla), `TWN-OVR` (generic sedan), `TWN-YLW` (Fit), `TWN-OTH` (generic hatchback, owner two), `TWN-ORG` (Tucson) and `TWN-RED` (Hilux); the generic SUV and the generic pickup have no seeded vehicle (register a vehicle with an unknown SUV or pickup make and model to see them). Each body type must read as itself in the overview: the hatchback is short with a near-vertical tailgate, the SUV is taller with more ground clearance, the pickup has a cab and an open bed; a generic shell must look different from the specific one of its type.
 4. For each screenshot record the vehicle, the theme, the system and the date, and compare it with the previous sign-off: the car must be centered and fully visible, the system pills readable (text and badge), the hotspots clear of each other and the focus ring visible in both themes.
+
+<a id="m-10"></a>
+### M-10 Regenerating every shell satisfies the contract (ASSET-36)
+
+Needs Blender 5.2.x, so it is a manual check and not part of `npm test`. From `twines/`:
+
+1. `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python tools/blender/generate.py -- --target all --out tools/blender/out`. Expected: one `contract OK` line for each of the 8 shells and for `engine-bay` and `wheel-brake`, and no look-rule error.
+2. `npm run assets:optimize` (rewrites `public/models/*.glb`), then `npm run assets:check`. Expected: `10 files checked, no violations`.
+3. `git status`: only the GLBs of the shells whose preset or generator changed show as modified; an unchanged shell comes back byte for byte the same.
 
 ## Usability observations
 

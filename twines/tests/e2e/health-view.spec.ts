@@ -30,6 +30,14 @@ const systemHotspot = (page: Page, label: string) => model3D(page).getByRole("bu
 const rotationProbe = (page: Page, plate: string, source: "glb" | "primitive") =>
   source === "glb" ? systemHotspot(page, "Wheels and brakes") : seededHotspot(page, plate, "tires");
 
+/**
+ * Makes every model file fail to load, so the page falls back to the primitive model (ASSET-15). Every seeded vehicle
+ * has a shell now, so the cases that characterize the primitive model (a hotspot on every part) reach it this way.
+ */
+async function primitiveModel(page: Page) {
+  await page.route("**/models/*.glb", (route) => route.abort());
+}
+
 /** Where an element is on screen, rounded to a pixel; a rotating model moves its hotspots. */
 async function position(target: Locator): Promise<string> {
   const box = await target.boundingBox();
@@ -124,6 +132,7 @@ test.describe("vehicle health view", () => {
 
   test("VIEW-04 and VIEW-05 selecting a part in the list shows its details, and the model highlights it", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await primitiveModel(page);
     await openOwnVehicle(page, "TWN-ORG");
     await expect(detailPanel(page)).toContainText("Select a part to see its details.");
 
@@ -145,6 +154,7 @@ test.describe("vehicle health view", () => {
 
   test("VIEW-04 clicking a part zone on the 3D model opens its details", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await primitiveModel(page);
     await openOwnVehicle(page, "TWN-ORG");
 
     await expect(model3D(page).locator("canvas")).toBeVisible();
@@ -155,8 +165,8 @@ test.describe("vehicle health view", () => {
     await expect(detailPanel(page).getByText(DATE)).toBeVisible();
   });
 
-  // TWN-ORG (a Hyundai Tucson) has no shell and shows the primitive model; TWN-GRN (a Toyota Corolla)
-  // shows the GLB shell. Both turn with the same camera rig. The shell offers one hotspot per system, so
+  // TWN-ORG (a Hyundai Tucson) is shown on the primitive model here (its shell file is made to fail); TWN-GRN
+  // (a Toyota Corolla) shows the GLB shell. Both turn with the same camera rig. The shell offers one hotspot per system, so
   // its rotation is measured on the wheels system and a part is reached by entering that system first;
   // the primitive model keeps a hotspot on every part and is measured on Tires.
   for (const [plate, source] of [
@@ -164,6 +174,7 @@ test.describe("vehicle health view", () => {
     ["TWN-GRN", "glb"],
   ] as const) {
     test(`VIEW-04 the ${source} model rotates and pauses when a part zone is clicked (${plate})`, async ({ page }) => {
+      if (source === "primitive") await primitiveModel(page);
       await openOwnVehicle(page, plate);
       await expect(model3D(page).locator("canvas")).toBeVisible();
       await expect(model3D(page)).toHaveAttribute("data-model-source", source);
@@ -196,7 +207,7 @@ test.describe("vehicle health view", () => {
     });
   }
 
-  test("VIEW-03 the Corolla shows its own shell, and a vehicle without a shell shows the primitive model", async ({ page }) => {
+  test("VIEW-03 the Corolla and the Tucson each show their own shell, with a hotspot per system", async ({ page }) => {
     await openOwnVehicle(page, "TWN-GRN");
     await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
     await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
@@ -207,8 +218,10 @@ test.describe("vehicle health view", () => {
     await expect(systemHotspot(page, "Wheels and brakes")).toBeVisible();
 
     await openOwnVehicle(page, "TWN-ORG");
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
-    await expect(model3D(page)).toHaveAttribute("data-shell", "");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
+    await expect(model3D(page)).toHaveAttribute("data-shell", "suv-tucson");
+    await expect(model3D(page).getByRole("button")).toHaveCount(2);
   });
 
   test("VIEW-44 the loading message is announced while the model loads, the list works meanwhile, and the message goes away when ready", async ({
@@ -340,6 +353,7 @@ test.describe("vehicle health view", () => {
   ] as const) {
     test(`VIEW-07 with reduced motion the model is shown without auto-rotation (${plate})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
+      if (source === "primitive") await primitiveModel(page);
       await openOwnVehicle(page, plate);
       await expect(model3D(page).locator("canvas")).toBeVisible();
       await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
