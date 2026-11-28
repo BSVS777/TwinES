@@ -50,6 +50,9 @@ To look at the result, switch the window to the `twines-gen` scene (`bpy.context
 
 1. Copy `presets/sedan-corolla.json` to `presets/<id>.json` and set `id` to the same text as the file name.
 2. Edit `bodyType`, `dimensions`, `profile`, `cargo`, `assemblies` (keep the same keys) and `placements` (transforms are written in glTF axes: Y up, front at +X, rotation as Euler XYZ in radians).
+   - `cargo` is the rear of the body: `trunk` (sedan: a short deck and a closed boot), `hatch` (hatchback and SUV: the cabin runs back to a near-vertical tailgate under a steep rear window, keep that window under about 70 degrees from the horizontal) or `bed` (pickup: the cabin stops at the cab and an open box is cut behind it, lined in dark trim). A `bed` preset also declares a `bed` section with `floorHeight` (above the top of the rear wheel arch), `wallThickness` and `tailgateThickness` in metres; any other cargo must not declare one.
+   - `profile.beltline` should sit within about 4 cm of `profile.hoodHeight`, otherwise the base of the cabin sticks out of the hood and the look guard reports buried cabin faces.
+   - A wheel larger than the shared wheel assembly (radius 0.32 m) is a uniform `scale` of `wheelRadius / 0.32` on the four `wheel-brake` placements, with the placement `y` equal to `wheelRadius`.
 3. Run the generator with `--target <id>`. The `assert_contract` guard stops the run when a name is wrong, a `.001` suffix appears or an anchor does not match the preset.
 
 ## Sign-off and screenshot checklist

@@ -1,7 +1,11 @@
-"""Parametric sedan shell built from a preset (Blender space: Z up, +X front; the exporter writes Y up).
+"""Parametric shell built from a preset (Blender space: Z up, +X front; the exporter writes Y up).
 
 Pieces, all children of one ``shell`` root: ``shell-body`` and ``shell-cabin`` (paint), ``shell-glass``,
 ``shell-trim`` (dark decals and the wheel wells) and ``shell-lights``. ``anchor-*`` empties come from the preset.
+
+The rear of the body follows the preset's ``cargo`` (task 15.2): ``trunk`` is the closed boot of a sedan, ``hatch``
+ends the cabin in a steep rear window over a near-vertical tailgate (hatchback and SUV, which differ in their
+proportions only) and ``bed`` stops the cabin at the cab and cuts an open box behind it, lined in dark trim.
 
 How the look is made (task 4.10):
 
@@ -40,6 +44,9 @@ ROOF_DROP = (0.04, 0.025)  # how far below the full height the rear and front en
 ARCH_LIFT = 0.012  # the arch centre sits a little above the axle
 ARCH_INNER_Y, ARCH_DEPTH = 0.60, 0.40  # the wells stop 6 cm behind the tire, not at the middle of the car
 SOFTEN_WIDTH = 0.010
+DECK_RUN = {"trunk": 0.4, "bed": 0.12}  # how far from the tail the deck (or the bed rail) reaches its full height
+BED_FRONT_WALL = 0.04  # the wall between the bed and the back of the cab
+BED_ABOVE = 0.4  # the bed cutter rises this far above the rails, so it opens the top cleanly
 
 
 def _axles(d):
@@ -60,22 +67,36 @@ def _tip(e):
     return max(MIN_TIP, math.sqrt(1 - (1 - e / END_ROUND) ** 2))
 
 
-def _body_top(d, p):
+def _rear_top(d, p, cargo):
+    """The body's top line at the rear, tail first: a short deck or bed rail, or (``hatch``) the tailgate lip."""
+    half = d["length"] / 2
+    if cargo == "hatch":  # the cabin runs back to the tailgate, so the body rises to the window base in one line
+        return [(-half, p["tailHeight"]), (p["rearWindowBaseX"], p["deckHeight"])]
+    return [(-half, p["tailHeight"]), (-half + DECK_RUN[cargo], p["deckHeight"]), (p["rearWindowBaseX"], p["deckHeight"])]
+
+
+def _body_top(d, p, cargo="trunk"):
     """The body's top line, tail to nose: a short deck, then a hood that falls in one line from the cowl to the nose."""
     half = d["length"] / 2
     hood_run = half - p["windshieldBaseX"]
-    return [(-half, p["tailHeight"]), (-half + 0.4, p["deckHeight"]), (p["rearWindowBaseX"], p["deckHeight"]),
+    return [*_rear_top(d, p, cargo),
             (p["windshieldBaseX"], p["hoodHeight"]),
             (p["windshieldBaseX"] + hood_run * 0.5, p["hoodHeight"] - (p["hoodHeight"] - p["noseHeight"]) * 0.30),
             (half - 0.3, p["noseHeight"] + 0.07), (half, p["noseHeight"])]
 
 
-def _body_stations(d, p):
-    half, hw = d["length"] / 2, d["width"] / 2
-    top = _body_top(d, p)
-    bottom = [(-half, 0.3), (-half + 0.35, d["groundClearance"]), (half - 0.35, d["groundClearance"]), (half, 0.32)]
-    plan = [(-half, 0.74), (-half + 0.04, 0.83), (-half + 0.12, 0.91), (-half + 0.28, 0.97), (-half + 0.55, 1.0),
+def _plan(d):
+    """The body's half width against x as a fraction of the full half width: it narrows toward both ends."""
+    half = d["length"] / 2
+    return [(-half, 0.74), (-half + 0.04, 0.83), (-half + 0.12, 0.91), (-half + 0.28, 0.97), (-half + 0.55, 1.0),
             (half - 0.55, 1.0), (half - 0.28, 0.97), (half - 0.12, 0.91), (half - 0.04, 0.82), (half, 0.72)]
+
+
+def _body_stations(d, p, cargo="trunk"):
+    half, hw = d["length"] / 2, d["width"] / 2
+    top = _body_top(d, p, cargo)
+    bottom = [(-half, 0.3), (-half + 0.35, d["groundClearance"]), (half - 0.35, d["groundClearance"]), (half, 0.32)]
+    plan = _plan(d)
     front = [half - e for e in ENDS]
     rear = [-half + e for e in reversed(ENDS)]
     middle = [front[-1] + (rear[0] - front[-1]) * i / 27 for i in range(1, 27)]
@@ -117,8 +138,11 @@ def _cabin_profile(d, p):
 def _cabin_stations(d, p, xs, top, width):
     base = d["width"] / 2 - 0.07
     z0 = p["beltline"] - CABIN_SINK
+    plan = _plan(d)
     return [
-        {"x": x, "hw_bottom": base, "hw_top": loft.curve(x, width), "z0": z0, "z1": loft.smooth(x, top),
+        # the cabin base never leaves the body, even where the body tapers toward a tailgate that sits close to the tail
+        {"x": x, "hw_bottom": min(base, d["width"] / 2 * loft.curve(x, plan) - 0.06), "hw_top": loft.curve(x, width),
+         "z0": z0, "z1": loft.smooth(x, top),
          "r_bottom": 0.04, "r_top": p["roofCornerRadius"], "crown": ROOF_CROWN}
         for x in xs
     ]
@@ -150,6 +174,22 @@ def _discard(*objects):
         mesh = obj.data
         bpy.data.objects.remove(obj, do_unlink=True)
         bpy.data.meshes.remove(mesh)
+
+
+def _bed_cutter(collection, preset):
+    """The open box of a pickup bed: from the tailgate to the back of the cab, between the side walls, from the floor up.
+
+    Its faces carry ``POCKET``, so after the cut the inside of the bed is dark trim, like a spray-in liner.
+    """
+    d, p, bed = preset.dimensions, preset.profile, preset.bed
+    back, front = -d["length"] / 2 + bed["tailgateThickness"], p["rearWindowBaseX"] - BED_FRONT_WALL
+    inner = d["width"] / 2 - bed["wallThickness"]
+    bm = bmesh.new()
+    top = p["deckHeight"] + BED_ABOVE
+    loft.box(bm, ((back + front) / 2, 0.0, (bed["floorHeight"] + top) / 2), (front - back, 2 * inner, top - bed["floorHeight"]))
+    for face in bm.faces:
+        face.material_index = POCKET
+    return _work_object(collection, "detail-work-bed", bm)
 
 
 def _boolean(body, operation, operand):
@@ -223,7 +263,7 @@ def _paint_surface(blender_scene, collection, preset):
     """Union the body and the cabin, cut the arches and the glass pockets; return the baked work object."""
     d, p = preset.dimensions, preset.profile
     body_bm = bmesh.new()
-    loft.loft(body_bm, _body_stations(d, p))
+    loft.loft(body_bm, _body_stations(d, p, preset.cargo))
     body = _work_object(collection, "detail-work-body", body_bm)
 
     xs = _cabin_xs(p)
@@ -236,8 +276,11 @@ def _paint_surface(blender_scene, collection, preset):
     arches = _arch_cutter(collection, preset)
     _boolean(body, "UNION", cabin)
     _boolean(body, "DIFFERENCE", arches)
+    bed = _bed_cutter(collection, preset) if preset.cargo == "bed" else None
+    if bed is not None:
+        _boolean(body, "DIFFERENCE", bed)
     _bake(blender_scene, body)
-    _discard(cabin, arches)
+    _discard(cabin, arches, *([bed] if bed is not None else []))
 
     glass_bm, pockets_bm = greenhouse.build(surface.Surface(body), top, width, d, p, pocket_index=POCKET)
     pockets = _work_object(collection, "detail-work-pockets", pockets_bm)
@@ -253,7 +296,7 @@ def build(preset, blender_scene, collection):
     root.empty_display_type = "PLAIN_AXES"
 
     work, glass_bm = _paint_surface(blender_scene, collection, preset)
-    trim_bm, lights_bm = fascia.build(surface.Surface(work))
+    trim_bm, lights_bm = fascia.build(surface.Surface(work), preset)
     work_bm = bmesh.new()
     work_bm.from_mesh(work.data)
     cabin_bm, body_bm, pockets_bm = loft.extract(work_bm, CABIN), loft.extract(work_bm, PAINT), loft.extract(work_bm, POCKET)

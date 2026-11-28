@@ -30,12 +30,16 @@ from . import shell
 
 ARCH_Y_MIN = 0.62  # arch faces start here; the underbody at |y| below this is not part of the wells
 ARCH_TOLERANCE = 0.003
-FLANK_SAMPLES = (0.30, 0.40, 0.50, 0.60, 0.72)
+# Where the flank is probed, as fractions of the height between the ground clearance and the beltline (0.18 is z = 0.30 m
+# on the Corolla): a taller body gets its probes spread over its own flank, not over the same absolute heights.
+FLANK_SAMPLES = (0.18, 0.30, 0.43, 0.55, 0.70)
 MIN_FLANK_DEVIATION = 0.008
 MAX_NOSE_TAPER = 0.45  # fascia height at the tip, as a fraction of the height half a metre behind it
 GLASS_BACKING = (0.204, 0.25)  # distance from 0.2 m above a glass face to the paint behind it, in metres
 BELT_MARGIN = 0.08
-MIN_CAB_FORWARD = 0.72  # the front of the cabin, measured from the tail, as a fraction of the car length
+# The front of the cabin, measured from the tail, as a fraction of the car length. A pickup carries a long bed behind
+# its cab, so its cab may sit further back than a sedan's.
+MIN_CAB_FORWARD = {"trunk": 0.72, "hatch": 0.72, "bed": 0.66}
 MIN_ROOF_ARCH = 0.015  # the roof centre rises at least this far above the mean of two probes near its ends, metres
 ROOF_PROBE = 0.12  # how far inside the roof ends those two probes sit
 # Two part hotspots of one assembly at least this far apart (metres): a hotspot button is about 22 px with its ring and
@@ -46,6 +50,10 @@ MIN_PART_SEPARATION = 0.15
 
 class LookError(Exception):
     """Raised with every violated look rule, one per line."""
+
+
+def _where(point):
+    return f"x={point.x:.2f}, y={point.y:.2f}, z={point.z:.2f}"
 
 
 def _pieces(collection, *names):
@@ -83,21 +91,23 @@ def _check_wells(collection, preset, problems):
         problems.append(f"{inside} paint face(s) sit inside the wheel arches; the wells must be dark trim")
 
 
-def _check_flank(collection, problems):
+def _check_flank(collection, preset, problems):
     body = _pieces(collection, "shell-body")
     if not body:
         problems.append("no 'shell-body' piece to check the flank on")
         return
     tree = _surface(body)
+    floor, belt = preset.dimensions["groundClearance"], preset.profile["beltline"]
+    heights = [floor + fraction * (belt - floor) for fraction in FLANK_SAMPLES]
     ys = []
-    for z in FLANK_SAMPLES:
+    for z in heights:
         hit = tree.ray_cast(Vector((0.0, 3.0, z)), Vector((0.0, -1.0, 0.0)))
         if hit[0] is None:
-            problems.append(f"flank probe at z={z} found no surface")
+            problems.append(f"flank probe at z={z:.2f} found no surface")
             return
         ys.append(hit[0].y)
-    z0, z1 = FLANK_SAMPLES[0], FLANK_SAMPLES[-1]
-    deviation = max(abs(y - (ys[0] + (ys[-1] - ys[0]) * (z - z0) / (z1 - z0))) for z, y in zip(FLANK_SAMPLES, ys))
+    z0, z1 = heights[0], heights[-1]
+    deviation = max(abs(y - (ys[0] + (ys[-1] - ys[0]) * (z - z0) / (z1 - z0))) for z, y in zip(heights, ys))
     if deviation < MIN_FLANK_DEVIATION:
         problems.append(f"the flank is straight (largest deviation {deviation * 1000:.1f} mm, need {MIN_FLANK_DEVIATION * 1000:.0f} mm): no character line")
 
@@ -128,13 +138,16 @@ def _check_glass(collection, problems):
         problems.append("the shell has no glass")
         return
     tree = _surface(paint)
-    loose = 0
+    loose = []
     for center, normal, _verts in _faces(glass[0]):
         hit = tree.ray_cast(center + normal * 0.2, -normal)
         if hit[0] is None or not GLASS_BACKING[0] <= hit[3] <= GLASS_BACKING[1]:
-            loose += 1
+            loose.append(center)
     if loose:
-        problems.append(f"{loose} glass face(s) are not backed by the paint surface 4 to 50 mm behind them (they do not follow the greenhouse)")
+        problems.append(
+            f"{len(loose)} glass face(s) are not backed by the paint surface 4 to 50 mm behind them (they do not follow the greenhouse); "
+            f"the first at {_where(loose[0])}"
+        )
 
 
 def _check_cab_forward(collection, preset, problems):
@@ -145,8 +158,9 @@ def _check_cab_forward(collection, preset, problems):
     length = preset.dimensions["length"]
     front = max(v.co.x for v in cabin[0].data.vertices)
     fraction = (front + length / 2) / length
-    if fraction < MIN_CAB_FORWARD:
-        problems.append(f"the cabin sits too far back: its front is at {fraction:.1%} of the car length from the tail (need {MIN_CAB_FORWARD:.0%}), so the hood reads long")
+    need = MIN_CAB_FORWARD[preset.cargo]
+    if fraction < need:
+        problems.append(f"the cabin sits too far back: its front is at {fraction:.1%} of the car length from the tail (need {need:.0%}), so the hood reads long")
 
 
 def _check_roof_arch(collection, preset, problems):
@@ -171,28 +185,35 @@ def _check_glass_interior(collection, problems):
     if not glass or not glass[0].data.polygons or not paint or not dark:
         return
     paint_tree, dark_tree = _surface(paint), _surface(dark)
-    painted = 0
+    painted = []
     for center, normal, _verts in _faces(glass[0]):
         start, back = center + normal * 0.2, -normal
         on_dark, on_paint = dark_tree.ray_cast(start, back), paint_tree.ray_cast(start, back)
         if on_dark[0] is None or (on_paint[0] is not None and on_paint[3] < on_dark[3]):
-            painted += 1
+            painted.append(center)
     if painted:
-        problems.append(f"{painted} glass face(s) are backed by paint, not a dark interior: the glass reads as a flat painted panel")
+        problems.append(
+            f"{len(painted)} glass face(s) are backed by paint, not a dark interior: the glass reads as a flat painted panel; "
+            f"the first at {_where(painted[0])}"
+        )
 
 
 def _check_buried(collection, preset, problems):
     floor = preset.profile["beltline"] - BELT_MARGIN
-    buried = sum(1 for obj in _pieces(collection, "shell-cabin") for center, _n, _v in _faces(obj) if center.z < floor)
+    buried = [center for obj in _pieces(collection, "shell-cabin") for center, _n, _v in _faces(obj) if center.z < floor]
     if buried:
-        problems.append(f"{buried} cabin face(s) are buried below the beltline (z < {floor:.2f}): body and cabin are not one clean union")
+        first = buried[0]
+        problems.append(
+            f"{len(buried)} cabin face(s) are buried below the beltline (z < {floor:.2f}): body and cabin are not one clean union "
+            f"(the first at {_where(first)})"
+        )
 
 
 def assert_shell_look(collection, preset) -> None:
     """Fail loudly unless the shell in ``collection`` satisfies every look rule."""
     problems = []
     _check_wells(collection, preset, problems)
-    _check_flank(collection, problems)
+    _check_flank(collection, preset, problems)
     _check_nose(collection, preset, problems)
     _check_glass(collection, problems)
     _check_buried(collection, preset, problems)

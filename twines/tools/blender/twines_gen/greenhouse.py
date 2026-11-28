@@ -17,9 +17,11 @@ BELT_ABOVE = 0.02  # side glass starts this far above the beltline
 SIDE_ROOF_MARGIN = 0.10  # side glass stops this far below the roof height
 SIDE_PILLAR_MARGIN = 0.075  # and this far below the A and C pillar line
 SIDE_MIN_HEIGHT = 0.14  # a side window stops where it would be shorter than this
+SIDE_REAR_MARGIN = 0.12  # and this far in front of the cabin's rear end, where the cabin side turns into its back wall
 PILLAR_B_GAP = 0.055  # half the B pillar plus a seam
 CORNER_SHRINK = 0.035  # how much the end columns of a side window shrink, rounding its corners
 SCREEN_PILLAR = 0.105  # windshield and rear window stay this far inside the cabin half width
+STEEP_RUN = 0.5  # a rear window over a shorter run than this (hatchback, SUV, cab) shrinks its margins with it
 SIDE_COLUMNS, SIDE_ROWS = 14, 4
 SCREEN_COLUMNS, SCREEN_ROWS = 18, 8
 
@@ -34,10 +36,11 @@ def _side_windows(cabin_top, d, p):
 
     low, high = p["rearWindowBaseX"], p["windshieldBaseX"]
     xs = [low + (high - low) * i / 400 for i in range(401)]
-    valid = [x for x in xs if top(x) - floor >= SIDE_MIN_HEIGHT]
+    valid = [x for x in xs if top(x) - floor >= SIDE_MIN_HEIGHT and x >= low + SIDE_REAR_MARGIN]
     front = [x for x in valid if x >= p["pillarBX"] + PILLAR_B_GAP]
     rear = [x for x in valid if x <= p["pillarBX"] - PILLAR_B_GAP]
-    return [(max(front), min(front)), (max(rear), min(rear))], top, floor
+    # A short cab (a single-cab pickup) has no window behind its B pillar.
+    return [(max(side), min(side)) for side in (front, rear) if side], top, floor
 
 
 def _side_grid(span, top, floor):
@@ -76,9 +79,11 @@ def build(body_surface, cabin_top, cabin_width, d, p, pocket_index=1):
     def half_width(x):
         return loft.curve(x, cabin_width) - SCREEN_PILLAR
 
+    rear_run = p["roofRearX"] - p["rearWindowBaseX"]
+    rear_low, rear_high = (0.22, 0.05) if rear_run >= STEEP_RUN else (rear_run * 0.3, rear_run * 0.08)
     panels = [
         (_screen_grid(p["windshieldBaseX"] - 0.18, p["roofFrontX"] + 0.05, half_width), (0.0, 0.0, -1.0)),
-        (_screen_grid(p["rearWindowBaseX"] + 0.22, p["roofRearX"] - 0.05, half_width), (0.0, 0.0, -1.0)),
+        (_screen_grid(p["rearWindowBaseX"] + rear_low, p["roofRearX"] - rear_high, half_width), (0.0, 0.0, -1.0)),
     ]
     for side in (1, -1):
         panels += [(_side_grid(span, top, floor), (0.0, -float(side), 0.0)) for span in spans]

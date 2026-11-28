@@ -7,7 +7,10 @@ from pathlib import Path
 PRESETS_DIR = Path(__file__).resolve().parent.parent / "presets"
 BODY_TYPES = ("sedan", "hatchback", "suv", "pickup")
 SOURCE_KINDS = ("parametric", "kenney")
-CARGO_FEATURES = ("trunk",)  # "hatch" and "bed" arrive with the remaining shells
+# The rear of the body: a closed trunk (sedan), a near-vertical tailgate (hatchback and SUV) or an open bed (pickup).
+CARGO_FEATURES = ("trunk", "hatch", "bed")
+# The open bed of a pickup, in metres: the height of its floor, the thickness of its side walls and of its tailgate.
+BED = ("floorHeight", "wallThickness", "tailgateThickness")
 DIMENSIONS = (
     "length", "width", "height", "wheelbase", "track", "frontOverhang", "rearOverhang",
     "groundClearance", "wheelRadius", "wheelWidth",
@@ -40,6 +43,7 @@ class Preset:
     cargo: str
     placements: dict
     assemblies: dict
+    bed: dict | None = None
 
 
 def _numbers(data, keys, section):
@@ -77,6 +81,9 @@ def parse(data) -> Preset:
         raise PresetError(f"source.kind must be one of {SOURCE_KINDS}")
     if data.get("cargo") not in CARGO_FEATURES:
         raise PresetError(f"cargo must be one of {CARGO_FEATURES}")
+    bed = _numbers(data.get("bed", {}), BED, "bed") if data["cargo"] == "bed" else None
+    if bed is None and "bed" in data:
+        raise PresetError("only a preset with cargo 'bed' may declare a 'bed' section")
     return Preset(
         id=data["id"],
         body_type=data["bodyType"],
@@ -86,6 +93,7 @@ def parse(data) -> Preset:
         cargo=data["cargo"],
         placements=_placements(data.get("placements", {})),
         assemblies=_assemblies(data.get("assemblies", {})),
+        bed=bed,
     )
 
 
