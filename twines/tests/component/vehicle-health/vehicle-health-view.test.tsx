@@ -1,11 +1,27 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Vehicle3D } from "@/components/vehicle-health/Vehicle3D";
 import { VehicleHealthView } from "@/components/vehicle-health/VehicleHealthView";
+import { useVehicleAssets } from "@/components/vehicle-health/three/useVehicleAssets";
 import type { VehicleVisualProps } from "@/components/vehicle-health/vehicle-visual";
 import { useWebGLSupport } from "@/components/vehicle-health/useWebGLSupport";
 import { PART_ROWS } from "./fixtures";
+import { stubMatchMedia } from "./match-media";
+import { rig } from "./r3f-doubles";
 
 vi.mock("@/components/vehicle-health/useWebGLSupport", () => ({ useWebGLSupport: vi.fn() }));
+
+// The cases at the end render the real 3D container, with the WebGL pieces replaced by plain elements.
+vi.mock("@react-three/fiber", async () => (await import("./r3f-doubles")).fiberModule);
+vi.mock("@react-three/drei", async () => (await import("./r3f-doubles")).dreiModule);
+vi.mock("@/components/vehicle-health/three/CameraRig", async () => (await import("./r3f-doubles")).cameraRigModule);
+vi.mock("@/components/vehicle-health/three/GlbVehicle", async () => (await import("./r3f-doubles")).glbVehicleModule);
+vi.mock("@/components/vehicle-health/three/SceneLighting", async () => (await import("./r3f-doubles")).sceneLightingModule);
+vi.mock("@/components/vehicle-health/VehicleScene", async () => (await import("./r3f-doubles")).vehicleSceneModule);
+vi.mock("@/components/vehicle-health/three/useVehicleAssets", () => ({ useVehicleAssets: vi.fn() }));
+
+const MODEL_URLS = ["/models/sedan-corolla.glb", "/models/engine-bay.glb", "/models/wheel-brake.glb"];
 
 const VEHICLE = { plate: "ABC-123", make: "Toyota", model: "Corolla", year: 2020, currentMileageKm: 45250, bodyType: "pickup" as const };
 const NEXT = { date: "2026-12-09", overdue: false, parts: ["engine-oil" as const], estimatedMileageKm: 46800 };
@@ -167,5 +183,94 @@ describe("VehicleHealthView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Engine oil" }));
 
     expect(screen.queryByRole("button", { name: "Mark as serviced" })).not.toBeInTheDocument();
+  });
+});
+
+describe("VehicleHealthView with the 3D container and its systems", () => {
+  const SEDAN = { ...VEHICLE, bodyType: "sedan" as const };
+
+  function renderWith3D() {
+    vi.mocked(useWebGLSupport).mockReturnValue(true);
+    vi.mocked(useVehicleAssets).mockReturnValue({ status: "ready", gltfs: Object.fromEntries(MODEL_URLS.map((url) => [url, {} as GLTF])) });
+    return renderView({ vehicle: SEDAN, Vehicle3D });
+  }
+
+  const stage = () => screen.getByRole("group", { name: "Vehicle 3D model" });
+  const phase = () => stage().getAttribute("data-focus-phase");
+  const listItems = () => within(screen.getByRole("list", { name: "Vehicle parts" })).getAllByRole("listitem");
+  /** What the list says about each part, so two states can be compared. */
+  const listText = () => listItems().map((item) => item.textContent);
+  const marked = (name: RegExp) => screen.getByRole("button", { name });
+
+  function enter(label: RegExp, systemId: string) {
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    act(() => rig.props?.onTransitionEnd("focusing", systemId));
+  }
+
+  beforeEach(() => {
+    rig.props = null;
+    stubMatchMedia(false);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("VIEW-05 list selection never changes the focus phase or opens a system, and the system hotspot shows the marker", () => {
+    renderWith3D();
+
+    fireEvent.click(screen.getByRole("button", { name: "Engine oil" }));
+
+    expect(phase()).toBe("idle");
+    expect(screen.queryByRole("button", { name: "Back to overview" })).not.toBeInTheDocument();
+    expect(marked(/^Engine bay/)).toHaveAccessibleName("Engine bay, attention: Red, contains the selected part: Engine oil");
+    expect(marked(/^Engine bay/)).toHaveTextContent("Selected part inside");
+    expect(marked(/^Wheels and brakes/)).not.toHaveTextContent("Selected part inside");
+    expect(selectedPanel()).toHaveTextContent("Engine oil");
+  });
+
+  it("VIEW-11 list selection highlights the part in the focused system without changing the focus", () => {
+    renderWith3D();
+    enter(/^Engine bay/, "engine-bay");
+
+    fireEvent.click(screen.getByRole("button", { name: "Battery" }));
+
+    expect(phase()).toBe("focused");
+    expect(screen.getByRole("button", { name: "Battery: Yellow" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Engine oil: Red" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Selected part inside")).not.toBeInTheDocument();
+  });
+
+  it("VIEW-12 clicking a part in a focused system updates the list and the panel", () => {
+    renderWith3D();
+    enter(/^Engine bay/, "engine-bay");
+
+    fireEvent.click(screen.getByRole("button", { name: "Coolant: Green" }));
+
+    expect(screen.getByRole("button", { name: "Coolant" })).toHaveAttribute("aria-pressed", "true");
+    expect(selectedPanel()).toHaveTextContent("Coolant");
+    expect(phase()).toBe("focused");
+  });
+
+  it("VIEW-43 keeps the list complete, with the same text status, in the overview, in a focused system and back in the overview", () => {
+    renderWith3D();
+    const overview = listText();
+    expect(overview).toHaveLength(8);
+    expect(overview.join(" ")).toContain("Red");
+
+    enter(/^Wheels and brakes/, "wheels");
+    expect(phase()).toBe("focused");
+    expect(listText()).toEqual(overview);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tires" }));
+    const selected = listText();
+    expect(selected).toHaveLength(8);
+    expect(screen.getByRole("button", { name: "Tires" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    act(() => rig.props?.onTransitionEnd("exiting", "wheels"));
+    expect(phase()).toBe("idle");
+    expect(listText()).toEqual(selected);
+    expect(screen.getByRole("button", { name: "Tires" })).toHaveAttribute("aria-pressed", "true");
   });
 });

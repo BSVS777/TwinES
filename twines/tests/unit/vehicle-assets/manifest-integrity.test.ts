@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ASSEMBLY_BYTE_BUDGET, ALLOWED_EXTENSIONS, SHELL_BYTE_BUDGET, TRIANGLE_BUDGET } from "@/components/vehicle-health/assets/budgets";
 import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
+import { MAINTENANCE_CATALOG } from "@/domain/part-health/catalog";
 import type { AssemblyAsset, SystemDefinition, VehicleAssetManifest } from "@/components/vehicle-health/assets/types";
 import { COROLLA_PLACEMENTS, shell } from "../../support/asset-fixtures";
 import { partMappingProblems, placementProblems, presetProblems, systemProblems } from "../../support/manifest-integrity";
@@ -34,6 +35,32 @@ describe("production manifest", () => {
 
   it("ASSET-03 declares systems that reference only catalog parts of their own assembly", () => {
     expect(systemProblems(MANIFEST)).toEqual([]);
+  });
+
+  it("ASSET-04 lists the initial systems: the engine bay holds the 6 engine parts and the wheels hold the tires and the brake pads", () => {
+    expect(MANIFEST.systems.map((system) => system.id)).toEqual(["engine-bay", "wheels"]);
+    const byId = (id: string) => MANIFEST.systems.find((system) => system.id === id);
+
+    expect([...(byId("engine-bay")?.partIds ?? [])].sort()).toEqual(["air-filter", "battery", "coolant", "engine-oil", "oil-filter", "spark-plugs"]);
+    expect([...(byId("wheels")?.partIds ?? [])].sort()).toEqual(["brake-pads", "tires"]);
+    expect(byId("engine-bay")).toMatchObject({ label: "Engine bay", assembly: "engine-bay", focusInstance: 0 });
+    expect(byId("wheels")).toMatchObject({ label: "Wheels and brakes", assembly: "wheel-brake", focusInstance: 0 });
+  });
+
+  it("ASSET-03 puts every catalog part in exactly one production system, so no part is loose", () => {
+    const owners = MANIFEST.systems.flatMap((system) => system.partIds);
+
+    expect([...owners].sort()).toEqual(MAINTENANCE_CATALOG.map((part) => part.id).sort());
+  });
+
+  it("ASSET-04 anchors each system's hotspot inside its assembly bounds, so it sits on the assembly it opens", () => {
+    for (const system of MANIFEST.systems) {
+      const assembly = MANIFEST.assemblies.find((candidate) => candidate.id === system.assembly) as AssemblyAsset;
+      system.focusAnchor.forEach((value, axis) => {
+        expect(value).toBeGreaterThanOrEqual(assembly.bounds.min[axis] as number);
+        expect(value).toBeLessThanOrEqual(assembly.bounds.max[axis] as number);
+      });
+    }
   });
 
   it("ASSET-05 gives every shell a valid placement for every assembly (vacuous until the first shell lands)", () => {

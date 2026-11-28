@@ -80,3 +80,73 @@
   color: var(--color-text-muted);
   pointer-events: none;
 }
+
+/* The button over a system (engine bay, wheels): a pill with the label, the attention status and the selection marker. */
+.system {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 999px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.system:hover {
+  border-color: var(--color-accent);
+}
+
+.system:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.systemLabel {
+  color: inherit;
+}
+
+/* Text and an icon, so the selection is never signaled by color alone. */
+.systemMarker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.systemMarkerIcon {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: currentColor;
+}
+
+/* Leaves the focused system; it sits over the corner of the stage, above the hotspots. */
+.back {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 30;
+  padding: 0.4rem 0.85rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.back:hover {
+  border-color: var(--color-accent);
+}
+
+.back:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

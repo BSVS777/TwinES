@@ -1,15 +1,29 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Html } from "@react-three/drei";
 import type { PartId } from "@/domain/part-health/catalog";
+import type { HealthStatus } from "@/domain/part-health/health-estimator";
+import type { SystemId } from "../assets/types";
+import { systemHotspotLabel } from "../drill-down/system-status";
 import type { Vec3 } from "../models/types";
 import { STATUS_LABEL, type PartRow } from "../part-rows";
+import { StatusBadge } from "../StatusBadge";
 import styles from "../Vehicle3D.module.css";
 
 /** Where one part's hotspot sits, in world space. */
 export interface HotspotSpec {
   partId: PartId;
   position: Vec3;
+}
+
+/** What one system hotspot shows: its label, where it sits, the worst status inside it and, when the selection is inside it, that part's name. */
+export interface SystemHotspotSpec {
+  id: SystemId;
+  label: string;
+  position: Vec3;
+  attention: HealthStatus | null;
+  selectedPartName: string | null;
 }
 
 interface HotspotsProps {
@@ -48,4 +62,65 @@ export function Hotspots({ specs, parts, selectedPartId, onSelect, portal, fille
       </Html>
     );
   });
+}
+
+interface SystemButtonProps {
+  spec: SystemHotspotSpec;
+  expanded: boolean;
+  /** Take keyboard focus when the button appears: the user has just left this system. */
+  takeFocus: boolean;
+  onOpen: (systemId: SystemId) => void;
+}
+
+function SystemButton({ spec, expanded, takeFocus, onOpen }: SystemButtonProps) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (takeFocus) button.current?.focus();
+  }, [takeFocus]);
+
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={styles.system}
+      data-system-id={spec.id}
+      aria-expanded={expanded}
+      aria-label={systemHotspotLabel(spec)}
+      onClick={() => onOpen(spec.id)}
+    >
+      <span className={styles.systemLabel}>{spec.label}</span>
+      {spec.attention !== null && <StatusBadge status={spec.attention} />}
+      {spec.selectedPartName !== null && (
+        <span className={styles.systemMarker}>
+          <svg className={styles.systemMarkerIcon} viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M6 1 11 6 6 11 1 6Z" />
+          </svg>
+          Selected part inside
+        </span>
+      )}
+    </button>
+  );
+}
+
+interface SystemHotspotsProps {
+  systems: readonly SystemHotspotSpec[];
+  /** The system being entered or focused; its own hotspot is not offered then, so this is false on every button shown. */
+  activeSystemId: SystemId | null;
+  /** The system the user is leaving: its hotspot takes keyboard focus as it comes back. */
+  focusSystemId: SystemId | null;
+  onOpen: (systemId: SystemId) => void;
+  portal: { current: HTMLElement };
+}
+
+/**
+ * One real button per system, anchored on the assembly it opens. It shows the label, the worst status
+ * of the parts inside as text with its color, and a marker with text when the selected part is inside,
+ * and its accessible name says the same, so color is never the only cue.
+ */
+export function SystemHotspots({ systems, activeSystemId, focusSystemId, onOpen, portal }: SystemHotspotsProps) {
+  return systems.map((spec) => (
+    <Html key={spec.id} position={[...spec.position]} center zIndexRange={[20, 0]} portal={portal}>
+      <SystemButton spec={spec} expanded={activeSystemId === spec.id} takeFocus={focusSystemId === spec.id} onOpen={onOpen} />
+    </Html>
+  ));
 }

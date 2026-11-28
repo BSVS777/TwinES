@@ -1,5 +1,5 @@
 import corolla from "../../../../tools/blender/presets/sedan-corolla.json";
-import type { AssemblyAsset, ShellAsset, VehicleAssetManifest } from "./types";
+import type { AssemblyAsset, ShellAsset, SystemDefinition, VehicleAssetManifest } from "./types";
 
 /**
  * Engine bay: six selectable parts spread over about 0.9 by 1.0 m. Anchors are the top of each part's
@@ -48,11 +48,32 @@ const SEDAN_COROLLA: ShellAsset = {
 };
 
 /**
- * The production manifest. The Corolla is the first shell; systems are added together with the system
- * hotspots, so every part is still a loose part until then.
+ * The two systems. Each hotspot sits on top of the assembly it opens, in assembly-local space (the
+ * engine bay's is above the spark plugs, the wheels' on the outer face of the hub), and the camera
+ * focuses instance 0 of the assembly: the engine bay, and the front wheel on the +Z side.
  */
+const SYSTEMS: readonly SystemDefinition[] = [
+  {
+    id: "engine-bay",
+    label: "Engine bay",
+    partIds: ["engine-oil", "oil-filter", "air-filter", "spark-plugs", "coolant", "battery"],
+    assembly: "engine-bay",
+    focusInstance: 0,
+    focusAnchor: [0, 0.25, 0],
+  },
+  {
+    id: "wheels",
+    label: "Wheels and brakes",
+    partIds: ["tires", "brake-pads"],
+    assembly: "wheel-brake",
+    focusInstance: 0,
+    focusAnchor: [0, 0, 0.1],
+  },
+];
+
+/** The production manifest: the Corolla is the first shell, and every part belongs to one of the two systems. */
 export const MANIFEST: VehicleAssetManifest = {
   shells: [SEDAN_COROLLA],
   assemblies: [ENGINE_BAY, WHEEL_BRAKE],
-  systems: [],
+  systems: SYSTEMS,
 };

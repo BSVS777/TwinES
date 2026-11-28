@@ -20,6 +20,16 @@ const model3D = (page: Page) => page.getByRole("group", { name: "Vehicle 3D mode
 const hotspot = (page: Page, name: string, status: keyof typeof STATUS_LABEL) =>
   model3D(page).getByRole("button", { name: `${name}: ${STATUS_LABEL[status]}` });
 
+/** A system hotspot on a shell model: named with its label and, when a part needs attention, the status. */
+const systemHotspot = (page: Page, label: string) => model3D(page).getByRole("button", { name: new RegExp(`^${label}`) });
+
+/**
+ * The element whose screen position shows the model turning. A shell has only system hotspots in the
+ * overview, so it is the wheels system; the primitive model keeps a hotspot on every part, so it is Tires.
+ */
+const rotationProbe = (page: Page, plate: string, source: "glb" | "primitive") =>
+  source === "glb" ? systemHotspot(page, "Wheels and brakes") : seededHotspot(page, plate, "tires");
+
 /** Where an element is on screen, rounded to a pixel; a rotating model moves its hotspots. */
 async function position(target: Locator): Promise<string> {
   const box = await target.boundingBox();
@@ -146,8 +156,9 @@ test.describe("vehicle health view", () => {
   });
 
   // TWN-ORG (a Hyundai Tucson) has no shell and shows the primitive model; TWN-GRN (a Toyota Corolla)
-  // shows the GLB shell. Both turn with the same camera rig, and every part is a loose part with its
-  // own hotspot until systems enter the manifest, so rotation is measured on the Tires hotspot.
+  // shows the GLB shell. Both turn with the same camera rig. The shell offers one hotspot per system, so
+  // its rotation is measured on the wheels system and a part is reached by entering that system first;
+  // the primitive model keeps a hotspot on every part and is measured on Tires.
   for (const [plate, source] of [
     ["TWN-ORG", "primitive"],
     ["TWN-GRN", "glb"],
@@ -157,22 +168,31 @@ test.describe("vehicle health view", () => {
       await expect(model3D(page).locator("canvas")).toBeVisible();
       await expect(model3D(page)).toHaveAttribute("data-model-source", source);
       await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
-      const tires = seededHotspot(page, plate, "tires");
-      await expect(tires).toBeAttached();
+      const probe = rotationProbe(page, plate, source);
+      await expect(probe).toBeAttached();
 
       // Rotating: the hotspot's screen position keeps changing. (A click cannot target a moving
       // element, so the zone is activated with a dispatched click, which is what the button handles.)
-      const rotating = await position(tires);
-      await expect.poll(() => position(tires), { message: "the model rotates", intervals: [300] }).not.toBe(rotating);
+      const rotating = await position(probe);
+      await expect.poll(() => position(probe), { message: "the model rotates", intervals: [300] }).not.toBe(rotating);
 
-      await seededHotspot(page, plate, "brake-pads").dispatchEvent("click");
-      await expect(detailPanel(page).getByRole("heading", { name: "Brake pads" })).toBeVisible();
+      if (source === "glb") {
+        // A part zone lives inside its system: enter the wheels, pick the brake pads, then go back to the overview.
+        await systemHotspot(page, "Wheels and brakes").dispatchEvent("click");
+        await seededHotspot(page, plate, "brake-pads").dispatchEvent("click");
+        await expect(detailPanel(page).getByRole("heading", { name: "Brake pads" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(model3D(page)).toHaveAttribute("data-focus-phase", "idle");
+      } else {
+        await seededHotspot(page, plate, "brake-pads").dispatchEvent("click");
+        await expect(detailPanel(page).getByRole("heading", { name: "Brake pads" })).toBeVisible();
+      }
 
       // The camera rig stops turning on the next frame and its damping settles; afterwards the position no longer changes.
       await page.waitForTimeout(2000);
-      const settled = await position(tires);
+      const settled = await position(probe);
       await page.waitForTimeout(1000);
-      expect(await position(tires), "the model stays still after a selection").toBe(settled);
+      expect(await position(probe), "the model stays still after a selection").toBe(settled);
     });
   }
 
@@ -181,7 +201,10 @@ test.describe("vehicle health view", () => {
     await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
     await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
     await expect(model3D(page)).toHaveAttribute("data-shell", "sedan-corolla");
-    await expect(model3D(page).getByRole("button")).toHaveCount(8);
+    // The shell offers one hotspot per system, not one per part (VIEW-19).
+    await expect(model3D(page).getByRole("button")).toHaveCount(2);
+    await expect(systemHotspot(page, "Engine bay")).toBeVisible();
+    await expect(systemHotspot(page, "Wheels and brakes")).toBeVisible();
 
     await openOwnVehicle(page, "TWN-ORG");
     await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
@@ -311,14 +334,17 @@ test.describe("vehicle health view", () => {
     expect(glbRequests, "ASSET-17 no model file is requested without WebGL").toEqual([]);
   });
 
-  for (const plate of ["TWN-ORG", "TWN-GRN"]) {
+  for (const [plate, source] of [
+    ["TWN-ORG", "primitive"],
+    ["TWN-GRN", "glb"],
+  ] as const) {
     test(`VIEW-07 with reduced motion the model is shown without auto-rotation (${plate})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openOwnVehicle(page, plate);
       await expect(model3D(page).locator("canvas")).toBeVisible();
       await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
 
-      const tires = seededHotspot(page, plate, "tires");
+      const tires = rotationProbe(page, plate, source);
       await expect(tires).toBeAttached();
       // Let the first frames and the controls' damping settle, then watch for a second.
       await page.waitForTimeout(1500);

@@ -72,6 +72,8 @@ const LABELS = [
 ];
 
 const COROLLA = MANIFEST.shells[0] as ShellAsset;
+/** The production manifest without its systems, so every part is a loose part with a direct hotspot (VIEW-10). */
+const LOOSE_MANIFEST: VehicleAssetManifest = { ...MANIFEST, systems: [] };
 const COROLLA_URLS = ["/models/sedan-corolla.glb", "/models/engine-bay.glb", "/models/wheel-brake.glb"];
 const ready: VehicleAssetsState = { status: "ready", gltfs: Object.fromEntries(COROLLA_URLS.map((url) => [url, {} as GLTF])) };
 const loading: VehicleAssetsState = { status: "loading" };
@@ -95,7 +97,7 @@ interface RenderOptions {
   manifest?: VehicleAssetManifest;
 }
 
-function renderModel({ selectedPartId = null, bodyType = "sedan", make = "Toyota", model = "Corolla", manifest }: RenderOptions = {}) {
+function renderModel({ selectedPartId = null, bodyType = "sedan", make = "Toyota", model = "Corolla", manifest = LOOSE_MANIFEST }: RenderOptions = {}) {
   const onSelect = vi.fn();
   const element = (selected: PartId | null) => (
     <Vehicle3D bodyType={bodyType} make={make} model={model} parts={PART_ROWS} selectedPartId={selected} onSelect={onSelect} manifest={manifest} />
@@ -286,7 +288,7 @@ describe("Vehicle3D hotspots", () => {
   it("VIEW-10 gives every part that belongs to no system a hotspot at its position on the shell", () => {
     renderModel();
 
-    const layout = buildSceneLayout(MANIFEST, COROLLA);
+    const layout = buildSceneLayout(LOOSE_MANIFEST, COROLLA);
     const anchors = screen.getAllByTestId("hotspot-anchor");
     expect(anchors).toHaveLength(8);
     PART_ROWS.forEach((row, index) => {

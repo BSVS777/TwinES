@@ -1,21 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useReducer, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useResolvedTheme } from "@/components/brand/theme/useResolvedTheme";
 import type { PartId } from "@/domain/part-health/catalog";
 import { MANIFEST } from "./assets/manifest";
 import { resolveShell } from "./assets/resolve-shell";
 import { buildSceneLayout, type SceneLayout } from "./assets/scene-layout";
-import type { ShellAsset, VehicleAssetManifest } from "./assets/types";
+import type { ShellAsset, SystemId, VehicleAssetManifest } from "./assets/types";
+import { BackControl } from "./drill-down/BackControl";
+import { IDLE, activeSystemId, autoRotateEnabled, focusReducer, showsSystemHotspots } from "./drill-down/focus-machine";
+import { systemAttention, systemContainingPart } from "./drill-down/system-status";
+import { useEscapeToExit } from "./drill-down/useEscapeToExit";
 import { getBodyModel } from "./models";
+import type { PartRow } from "./part-rows";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import type { VehicleVisualProps } from "./vehicle-visual";
 import { VehicleScene } from "./VehicleScene";
 import { CameraRig } from "./three/CameraRig";
 import { VERTICAL_FOV, overviewDistance, overviewPosition } from "./three/overview-framing";
 import { GlbVehicle } from "./three/GlbVehicle";
-import { Hotspots, type HotspotSpec } from "./three/Hotspots";
+import { Hotspots, SystemHotspots, type HotspotSpec, type SystemHotspotSpec } from "./three/Hotspots";
 import { ModelErrorBoundary } from "./three/ModelErrorBoundary";
 import { SceneLighting } from "./three/SceneLighting";
 import { useVehicleAssets } from "./three/useVehicleAssets";
@@ -47,19 +52,37 @@ function resolveScene(manifest: VehicleAssetManifest, vehicle: Pick<VehicleVisua
   }
 }
 
-/** The parts that belong to no system: each has a hotspot directly on the shell. */
-function looseParts(layout: SceneLayout): HotspotSpec[] {
+/**
+ * The parts that have a hotspot of their own right now: in the overview (and while leaving) only the
+ * parts that belong to no system, and while a system is open only that system's parts.
+ */
+function partSpecs(layout: SceneLayout, activeId: SystemId | null): HotspotSpec[] {
   return (Object.entries(layout.parts) as [PartId, NonNullable<SceneLayout["parts"][PartId]>][]).flatMap(([partId, part]) =>
-    part.systemId === null ? [{ partId, position: part.position }] : [],
+    (activeId === null ? part.systemId === null : part.systemId === activeId) ? [{ partId, position: part.position }] : [],
   );
+}
+
+/** One hotspot per system, with the worst status inside it and, when the selection is inside it, that part's name. */
+function systemSpecs(layout: SceneLayout, parts: readonly PartRow[], selectedPartId: PartId | null): SystemHotspotSpec[] {
+  const holder = systemContainingPart(layout.systems, selectedPartId);
+  const selectedName = parts.find((part) => part.partId === selectedPartId)?.name ?? null;
+  return layout.systems.map((system) => ({
+    id: system.id,
+    label: system.label,
+    position: system.anchor,
+    attention: systemAttention(system.partIds, parts),
+    selectedPartName: holder === system.id ? selectedName : null,
+  }));
 }
 
 /**
  * The rotating 3D model of the vehicle. It resolves the shell for the vehicle's make, model and body
  * type, loads the shell and its assemblies, and draws them with a button over each part. When there is
  * no shell, or any file fails to load or to render, it draws the primitive model for the body type
- * instead, with the same buttons. The camera turns slowly until a part is selected, and never when
- * the system prefers reduced motion.
+ * instead, with the same buttons. On a shell it shows one button per system (engine bay, wheels and
+ * brakes); entering one fades the shell, flies the camera to the system and offers its parts, and
+ * Escape or the back control returns to the overview. The camera turns slowly in the overview until a
+ * part is selected, and never when the system prefers reduced motion.
  */
 export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSelect, manifest = MANIFEST }: Vehicle3DProps) {
   const reducedMotion = usePrefersReducedMotion();
@@ -72,7 +95,25 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
   const glb = resolved && assets.status === "ready" && brokenShellId !== resolved.shell.id ? { ...resolved, gltfs: assets.gltfs } : null;
   const loading = resolved !== null && assets.status === "loading";
   const source = glb ? "glb" : loading ? "loading" : "primitive";
-  const autoRotate = selectedPartId === null && !reducedMotion;
+
+  // The drill-down belongs to one loaded model: it starts over (the overview) when the model changes or falls back.
+  const [focus, dispatch] = useReducer(focusReducer, IDLE);
+  const modelId = glb?.shell.id ?? null;
+  const [focusModelId, setFocusModelId] = useState(modelId);
+  if (focusModelId !== modelId) {
+    setFocusModelId(modelId);
+    dispatch({ type: "reset" });
+  }
+  const activeId = activeSystemId(focus);
+  const close = useCallback(() => dispatch({ type: "close" }), []);
+  const open = useCallback((systemId: SystemId) => dispatch({ type: "open", systemId }), []);
+  const arrive = useCallback(
+    (phase: "focusing" | "exiting", systemId: SystemId) => dispatch({ type: "transition-end", phase, systemId }),
+    [],
+  );
+  useEscapeToExit(activeId !== null, close);
+  const autoRotate = autoRotateEnabled({ state: focus, selectedPartId, reducedMotion });
+  const focusBox = glb?.layout.systems.find((system) => system.id === activeId)?.focusBox ?? null;
 
   // The buttons are appended to this element for as long as the model lives. Without a fixed
   // target, drei re-targets each button once the canvas finishes connecting its events, and the
@@ -104,6 +145,7 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
       data-model-source={source}
       data-shell={resolved?.shell.id ?? ""}
       data-model-ready={String(source !== "loading")}
+      data-focus-phase={focus.phase}
     >
       {portal && (
         <Canvas camera={CAMERA} dpr={[1, 2]}>
@@ -115,14 +157,24 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
               {glb && (
                 <ModelErrorBoundary fallback={primitive} onError={() => setBrokenShellId(glb.shell.id)}>
                   <GlbVehicle manifest={manifest} shell={glb.shell} gltfs={glb.gltfs} />
-                  <Hotspots specs={looseParts(glb.layout)} parts={parts} selectedPartId={selectedPartId} onSelect={onSelect} portal={portal} filled />
+                  {showsSystemHotspots(focus) && (
+                    <SystemHotspots
+                      systems={systemSpecs(glb.layout, parts, selectedPartId)}
+                      activeSystemId={activeId}
+                      focusSystemId={focus.phase === "exiting" ? focus.systemId : null}
+                      onOpen={open}
+                      portal={portal}
+                    />
+                  )}
+                  <Hotspots specs={partSpecs(glb.layout, activeId)} parts={parts} selectedPartId={selectedPartId} onSelect={onSelect} portal={portal} filled />
                 </ModelErrorBoundary>
               )}
             </>
           )}
-          <CameraRig autoRotate={autoRotate} />
+          <CameraRig autoRotate={autoRotate} focus={focus} focusBox={focusBox} reducedMotion={reducedMotion} onTransitionEnd={arrive} />
         </Canvas>
       )}
+      {activeId !== null && <BackControl onClick={close} />}
       {loading && (
         <p className={styles.loadingOverlay} role="status">
           Loading 3D model...
