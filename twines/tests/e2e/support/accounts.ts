@@ -22,6 +22,11 @@ export function seedOwnerAccount(): Account {
   return { email: SEED_EMAILS.ownerOne, password: fromEnvironment("E2E_OWNER_PASSWORD") };
 }
 
+/** The second seeded owner, who has one vehicle (the Kia Rio, TWN-OTH). Both owners share the seed password. */
+export function seedOwnerTwoAccount(): Account {
+  return { email: SEED_EMAILS.ownerTwo, password: fromEnvironment("E2E_OWNER_PASSWORD") };
+}
+
 /** A password that satisfies the sign-up rule (8+ characters, a letter and a digit). */
 export function randomPassword(): string {
   return `Tw1-${randomBytes(9).toString("base64url")}`;
