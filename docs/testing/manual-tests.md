@@ -52,6 +52,35 @@ Record for each check: date, browser and version, pass or fail, and a note when 
 2. Open `TWN-ORG`.
 3. Expected: a 2D side view of a vehicle appears instead of the 3D model, with eight colored zones (six engine-bay parts, tires, brake pads). Each zone can be clicked or focused and activated with Enter or Space, and opens the same panel. No error appears on the page or in the browser console.
 
+<a id="m-7"></a>
+### M-7 A faded shell does not intercept clicks (VIEW-22)
+
+Pixel-accurate canvas clicks are unreliable in a headless browser, so the rule is proven in two layers: the unit and component tests check that, while a system is focused, the shell meshes have no raycast and the shell click handlers are not attached; this check confirms it with a real mouse.
+
+1. Open `TWN-GRN` (Toyota Corolla sedan) and click the Engine bay pill.
+2. When the camera has settled, click directly on a part where the ghost of the hood overlaps it, for example the filler cap of the engine oil (the small light cylinder near the middle of the head cover) or the battery box.
+3. Expected: the part receives the click: its panel opens, its hotspot shows the accent ring and the part is outlined. The faded shell does not react: nothing about the shell changes color, no other part is selected.
+4. Repeat for the wheels: click the Wheels and brakes pill, then click the tire and the brake pads through the faded wheel arch.
+
+<a id="m-8"></a>
+### M-8 The fade, the transparency and the camera look right (VIEW-20, VIEW-24)
+
+1. Open `TWN-GRN` in a normal browser window and click Engine bay, then press Escape, then click Wheels and brakes, then Back to overview.
+2. Expected on entering: the shell fades to a faint ghost in well under a second, the camera turns and zooms onto the engine bay (seen from above) or the front wheel (seen from the side), and the system parts stay fully opaque and in front of the ghost.
+3. Expected on leaving: the shell becomes opaque again and the camera returns to the overview position.
+4. Transparency sorting: while a system is focused, turn the page with the mouse (drag) a little. The ghost shell must not flicker or draw in front of the system parts at some angles, and the glass must not show the parts of the other system. Note any angle where a part disappears behind the ghost.
+5. With reduced motion turned on (see M-5), repeat step 1: the fade and the camera move complete in one step, and the model never turns by itself.
+
+<a id="m-9"></a>
+### M-9 Shell sign-off screenshot procedure
+
+Use it for the sign-offs (11-30 and 12-03) and whenever a shell, the lighting or the theme changes.
+
+1. Generator renders (no app needed): from `twines/` run `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python tools/blender/generate.py -- --target <preset id> --out tools/blender/out --screenshots <absolute folder>`. The folder must be an absolute path. Look at the four views (front three-quarter, side, top, rear): proportions, glass, wheel arches and the nose and tail.
+2. App screenshots, light and dark: open the vehicle in a window of about 1280 by 900, switch the theme with the toggle in the header (or emulate the OS scheme), and capture the overview, the engine bay focused, the wheels focused and a keyboard-focused control (press Tab until a pill or the Back to overview button shows its focus ring).
+3. Vehicles to cover: `TWN-GRN` (the Corolla shell) and `TWN-OVR` (the generic sedan shell) today; every shell once the remaining ones exist.
+4. For each screenshot record the vehicle, the theme, the system and the date, and compare it with the previous sign-off: the car must be centered and fully visible, the system pills readable (text and badge), the hotspots clear of each other and the focus ring visible in both themes.
+
 ## Usability observations
 
 Observed while building and testing the MVP; none is a defect against the specifications.
