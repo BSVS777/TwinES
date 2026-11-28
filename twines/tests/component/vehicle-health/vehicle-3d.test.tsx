@@ -249,7 +249,15 @@ describe("Vehicle3D primitive fallback", () => {
     expect(stage()).toHaveAttribute("data-shell", "");
   });
 
-  it.each(["sedan", "hatchback", "suv", "pickup"] as const)("VIEW-03 shows the primitive %s model while no shell exists for it", (bodyType) => {
+  it("VIEW-03 shows the generic sedan shell of the production manifest for a sedan that has no shell of its own", () => {
+    renderModel({ make: "Unknown", model: "Unknown" });
+
+    expect(screen.getByTestId("glb-vehicle")).toHaveAttribute("data-shell-id", "sedan-generic");
+    expect(stage()).toHaveAttribute("data-shell", "sedan-generic");
+    expect(screen.queryByTestId("vehicle-scene")).not.toBeInTheDocument();
+  });
+
+  it.each(["hatchback", "suv", "pickup"] as const)("VIEW-03 shows the primitive %s model while no shell exists for it", (bodyType) => {
     renderModel({ bodyType, make: "Unknown", model: "Unknown" });
 
     expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-body-type", bodyType);

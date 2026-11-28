@@ -2,6 +2,7 @@ import { act, cleanup, render, renderHook, screen } from "@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useResolvedTheme } from "@/components/brand/theme/useResolvedTheme";
 import { Vehicle3D } from "@/components/vehicle-health/Vehicle3D";
+import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
 import { PART_ROWS } from "../vehicle-health/fixtures";
 import { stubMatchMedia } from "../vehicle-health/match-media";
 
@@ -20,6 +21,9 @@ vi.mock("@/components/vehicle-health/three/CameraRig", () => ({ CameraRig: () =>
 vi.mock("@/components/vehicle-health/VehicleScene", () => ({
   VehicleScene: ({ theme }: { theme?: string }) => <div data-testid="vehicle-scene" data-theme-prop={theme ?? "none"} />,
 }));
+
+/** No shell exists, so the primitive scene (the one that carries the theme) is what renders, whichever shells the production manifest gains. */
+const NO_SHELLS = { ...MANIFEST, shells: [] };
 
 const root = document.documentElement;
 
@@ -79,7 +83,7 @@ describe("Vehicle3D theme wiring", () => {
   it("THEME-08 gives the scene the resolved theme and follows it", async () => {
     stubMatchMedia(false);
     root.setAttribute("data-theme", "light");
-    render(<Vehicle3D bodyType="sedan" make="Unknown" model="Unknown" parts={PART_ROWS} selectedPartId={null} onSelect={() => undefined} />);
+    render(<Vehicle3D bodyType="sedan" make="Unknown" model="Unknown" parts={PART_ROWS} selectedPartId={null} onSelect={() => undefined} manifest={NO_SHELLS} />);
     expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-theme-prop", "light");
 
     await setTheme("dark");
