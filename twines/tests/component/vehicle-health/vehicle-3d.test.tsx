@@ -74,6 +74,8 @@ const LABELS = [
 const COROLLA = MANIFEST.shells[0] as ShellAsset;
 /** The production manifest without its systems, so every part is a loose part with a direct hotspot (VIEW-10). */
 const LOOSE_MANIFEST: VehicleAssetManifest = { ...MANIFEST, systems: [] };
+/** No shell exists, so the primitive model is what renders, whichever shells the production manifest gains. */
+const NO_SHELLS: VehicleAssetManifest = { ...LOOSE_MANIFEST, shells: [] };
 const COROLLA_URLS = ["/models/sedan-corolla.glb", "/models/engine-bay.glb", "/models/wheel-brake.glb"];
 const ready: VehicleAssetsState = { status: "ready", gltfs: Object.fromEntries(COROLLA_URLS.map((url) => [url, {} as GLTF])) };
 const loading: VehicleAssetsState = { status: "loading" };
@@ -196,7 +198,7 @@ describe("Vehicle3D loading state", () => {
   it("never announces loading for a vehicle that has no shell to load", () => {
     vi.mocked(useVehicleAssets).mockReturnValue(loading);
 
-    renderModel({ bodyType: "suv", make: "Hyundai", model: "Tucson" });
+    renderModel({ bodyType: "suv", make: "Hyundai", model: "Tucson", manifest: NO_SHELLS });
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-body-type", "suv");
@@ -257,8 +259,23 @@ describe("Vehicle3D primitive fallback", () => {
     expect(screen.queryByTestId("vehicle-scene")).not.toBeInTheDocument();
   });
 
-  it.each(["hatchback", "suv", "pickup"] as const)("VIEW-03 shows the primitive %s model while no shell exists for it", (bodyType) => {
+  it.each([
+    ["hatchback", "Honda", "Fit", "hatchback-fit", "hatchback-generic"],
+    ["suv", "Hyundai", "Tucson", "suv-tucson", "suv-generic"],
+    ["pickup", "Toyota", "Hilux", "pickup-hilux", "pickup-generic"],
+  ] as const)("VIEW-03 ASSET-10 ASSET-11 shows the shell of the production manifest for a %s: its own for a %s %s and the generic one otherwise", (bodyType, make, model, specificId, genericId) => {
+    const own = renderModel({ bodyType, make, model });
+    expect(screen.getByTestId("glb-vehicle")).toHaveAttribute("data-shell-id", specificId);
+    own.unmount();
+
     renderModel({ bodyType, make: "Unknown", model: "Unknown" });
+
+    expect(screen.getByTestId("glb-vehicle")).toHaveAttribute("data-shell-id", genericId);
+    expect(screen.queryByTestId("vehicle-scene")).not.toBeInTheDocument();
+  });
+
+  it.each(["hatchback", "suv", "pickup"] as const)("VIEW-03 shows the primitive %s model while no shell exists for it", (bodyType) => {
+    renderModel({ bodyType, make: "Unknown", model: "Unknown", manifest: NO_SHELLS });
 
     expect(screen.getByTestId("vehicle-scene")).toHaveAttribute("data-body-type", bodyType);
   });

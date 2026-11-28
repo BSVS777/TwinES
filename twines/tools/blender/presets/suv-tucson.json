@@ -1,0 +1,81 @@
+{
+  "id": "suv-tucson",
+  "bodyType": "suv",
+  "source": {
+    "kind": "parametric"
+  },
+  "dimensions": {
+    "length": 4.5,
+    "width": 1.865,
+    "height": 1.65,
+    "wheelbase": 2.68,
+    "track": 1.6,
+    "frontOverhang": 0.92,
+    "rearOverhang": 0.9,
+    "groundClearance": 0.19,
+    "wheelRadius": 0.36,
+    "wheelWidth": 0.235
+  },
+  "profile": {
+    "noseHeight": 0.88,
+    "hoodHeight": 1.06,
+    "beltline": 1.08,
+    "deckHeight": 1.12,
+    "tailHeight": 1.0,
+    "windshieldBaseX": 1.2,
+    "roofFrontX": 0.5,
+    "roofRearX": -1.6,
+    "rearWindowBaseX": -1.98,
+    "pillarBX": 0.0,
+    "tumblehome": 0.15,
+    "cornerRadius": 0.17,
+    "roofCornerRadius": 0.12,
+    "archClearance": 0.08
+  },
+  "cargo": "hatch",
+  "assemblies": {
+    "engine-bay": {
+      "length": 1.0,
+      "width": 1.1,
+      "height": 0.5
+    },
+    "wheel-brake": {
+      "rimRadius": 0.2,
+      "rimWidth": 0.17,
+      "discRadius": 0.145,
+      "discThickness": 0.014,
+      "padThickness": 0.014
+    }
+  },
+  "placements": {
+    "engine-bay": [
+      {
+        "position": [1.345, 0.61, 0.0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      }
+    ],
+    "wheel-brake": [
+      {
+        "position": [1.33, 0.36, 0.8],
+        "rotation": [0, 0, 0],
+        "scale": [1.125, 1.125, 1.125]
+      },
+      {
+        "position": [1.33, 0.36, -0.8],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [1.125, 1.125, 1.125]
+      },
+      {
+        "position": [-1.35, 0.36, 0.8],
+        "rotation": [0, 0, 0],
+        "scale": [1.125, 1.125, 1.125]
+      },
+      {
+        "position": [-1.35, 0.36, -0.8],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [1.125, 1.125, 1.125]
+      }
+    ]
+  }
+}

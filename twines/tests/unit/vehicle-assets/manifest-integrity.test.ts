@@ -1,14 +1,18 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ASSEMBLY_BYTE_BUDGET, ALLOWED_EXTENSIONS, SHELL_BYTE_BUDGET, TRIANGLE_BUDGET } from "@/components/vehicle-health/assets/budgets";
 import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
+import { resolveShell } from "@/components/vehicle-health/assets/resolve-shell";
 import { MAINTENANCE_CATALOG } from "@/domain/part-health/catalog";
 import type { AssemblyAsset, SystemDefinition, VehicleAssetManifest } from "@/components/vehicle-health/assets/types";
+import { SEED_VEHICLES } from "../../../prisma/seed-data";
 import { COROLLA_PLACEMENTS, shell } from "../../support/asset-fixtures";
 import { hotspotSeparationProblems, partMappingProblems, placementProblems, presetProblems, systemProblems } from "../../support/manifest-integrity";
 
 const PRESETS_DIR = fileURLToPath(new URL("../../../tools/blender/presets/", import.meta.url));
+const MODELS_DIR = fileURLToPath(new URL("../../../public/models/", import.meta.url));
+const BODY_TYPES = ["sedan", "hatchback", "suv", "pickup"] as const;
 const PRESET_IDS = readdirSync(PRESETS_DIR)
   .filter((name) => name.endsWith(".json"))
   .map((name) => name.replace(/\.json$/, ""));
@@ -27,6 +31,57 @@ const GOOD: VehicleAssetManifest = { shells: [COROLLA_SHELL], assemblies: MANIFE
 
 const withParts = (assembly: AssemblyAsset, parts: AssemblyAsset["parts"]): AssemblyAsset => ({ ...assembly, parts });
 const omit = <T extends object>(source: T, key: keyof T): Partial<T> => Object.fromEntries(Object.entries(source).filter(([name]) => name !== key)) as Partial<T>;
+
+describe("production manifest shells", () => {
+  it("ASSET-01 declares 8 shells", () => {
+    expect(MANIFEST.shells).toHaveLength(8);
+    expect(MANIFEST.shells.map((entry) => entry.id).sort()).toEqual(
+      ["hatchback-fit", "hatchback-generic", "pickup-generic", "pickup-hilux", "sedan-corolla", "sedan-generic", "suv-generic", "suv-tucson"],
+    );
+  });
+
+  it.each(BODY_TYPES)("ASSET-01 gives the %s body type exactly one specific shell and exactly one generic shell", (bodyType) => {
+    const ofType = MANIFEST.shells.filter((entry) => entry.match.bodyType === bodyType);
+
+    expect(ofType.filter((entry) => entry.match.kind === "specific")).toHaveLength(1);
+    expect(ofType.filter((entry) => entry.match.kind === "generic")).toHaveLength(1);
+  });
+
+  it("ASSET-01 makes the specific shells the Corolla, the Fit, the Tucson and the Hilux", () => {
+    const specific = MANIFEST.shells.flatMap((entry) => (entry.match.kind === "specific" ? [`${entry.match.make} ${entry.match.model}`] : []));
+
+    expect(specific.sort()).toEqual(["Honda Fit", "Hyundai Tucson", "Toyota Corolla", "Toyota Hilux"]);
+  });
+
+  it.each([
+    ["TWN-GRN", "sedan-corolla"],
+    ["TWN-YLW", "hatchback-fit"],
+    ["TWN-ORG", "suv-tucson"],
+    ["TWN-RED", "pickup-hilux"],
+    ["TWN-OVR", "sedan-generic"],
+    ["TWN-OTH", "hatchback-generic"],
+  ])("ASSET-10 ASSET-11 resolves the seeded vehicle %s to the shell %s", (plate, shellId) => {
+    const vehicle = SEED_VEHICLES.find((entry) => entry.plate === plate);
+    if (!vehicle) throw new Error(`seed vehicle ${plate} not found`);
+
+    expect(resolveShell(MANIFEST, vehicle)?.id).toBe(shellId);
+  });
+
+  it("ASSET-35 gives each of the 8 shells exactly one preset and leaves no preset without a shell", () => {
+    expect(PRESET_IDS.slice().sort()).toEqual(MANIFEST.shells.map((entry) => entry.id).sort());
+    expect(presetProblems(MANIFEST, PRESET_IDS, true)).toEqual([]);
+  });
+
+  it("ASSET-06 names a file in the served models folder for every shell and assembly, and each shell file is named after its id", () => {
+    for (const entry of MANIFEST.shells) {
+      expect(entry.file).toBe(`/models/${entry.id}.glb`);
+      expect(existsSync(`${MODELS_DIR}${entry.file.replace("/models/", "")}`), entry.file).toBe(true);
+    }
+    for (const assembly of MANIFEST.assemblies) {
+      if (assembly.source.kind === "glb") expect(existsSync(`${MODELS_DIR}${assembly.source.file.replace("/models/", "")}`), assembly.source.file).toBe(true);
+    }
+  });
+});
 
 describe("production manifest", () => {
   it("ASSET-02 maps each of the 8 catalog parts to exactly one node and none outside the catalog", () => {
@@ -198,9 +253,9 @@ describe("ASSET-05 placements", () => {
 
 describe("ASSET-35 presets", () => {
   it("reports a shell without a preset file", () => {
-    const manifest = { ...GOOD, shells: [COROLLA_SHELL, shell("suv-generic", { kind: "generic", bodyType: "suv" }, COROLLA_PLACEMENTS)] };
+    const manifest = { ...GOOD, shells: [COROLLA_SHELL, shell("sedan-wagon", { kind: "generic", bodyType: "sedan" }, COROLLA_PLACEMENTS)] };
 
-    expect(presetProblems(manifest, PRESET_IDS, false)).toEqual(["shell suv-generic has 0 presets, expected exactly one"]);
+    expect(presetProblems(manifest, PRESET_IDS, false)).toEqual(["shell sedan-wagon has 0 presets, expected exactly one"]);
   });
 
   it("reports two presets for one shell", () => {

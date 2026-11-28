@@ -1,0 +1,86 @@
+{
+  "id": "pickup-hilux",
+  "bodyType": "pickup",
+  "source": {
+    "kind": "parametric"
+  },
+  "dimensions": {
+    "length": 5.33,
+    "width": 1.855,
+    "height": 1.8,
+    "wheelbase": 3.085,
+    "track": 1.58,
+    "frontOverhang": 1.0,
+    "rearOverhang": 1.245,
+    "groundClearance": 0.22,
+    "wheelRadius": 0.37,
+    "wheelWidth": 0.265
+  },
+  "profile": {
+    "noseHeight": 0.98,
+    "hoodHeight": 1.12,
+    "beltline": 1.14,
+    "deckHeight": 1.12,
+    "tailHeight": 1.08,
+    "windshieldBaseX": 1.35,
+    "roofFrontX": 0.62,
+    "roofRearX": -0.62,
+    "rearWindowBaseX": -0.95,
+    "pillarBX": 0.05,
+    "tumblehome": 0.14,
+    "cornerRadius": 0.1,
+    "roofCornerRadius": 0.1,
+    "archClearance": 0.08
+  },
+  "cargo": "bed",
+  "bed": {
+    "floorHeight": 0.9,
+    "wallThickness": 0.075,
+    "tailgateThickness": 0.07
+  },
+  "assemblies": {
+    "engine-bay": {
+      "length": 1.0,
+      "width": 1.1,
+      "height": 0.5
+    },
+    "wheel-brake": {
+      "rimRadius": 0.2,
+      "rimWidth": 0.17,
+      "discRadius": 0.145,
+      "discThickness": 0.014,
+      "padThickness": 0.014
+    }
+  },
+  "placements": {
+    "engine-bay": [
+      {
+        "position": [1.68, 0.67, 0.0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      }
+    ],
+    "wheel-brake": [
+      {
+        "position": [1.665, 0.37, 0.79],
+        "rotation": [0, 0, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      },
+      {
+        "position": [1.665, 0.37, -0.79],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      },
+      {
+        "position": [-1.42, 0.37, 0.79],
+        "rotation": [0, 0, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      },
+      {
+        "position": [-1.42, 0.37, -0.79],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      }
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "hatchback-generic",
+  "bodyType": "hatchback",
+  "source": {
+    "kind": "parametric"
+  },
+  "dimensions": {
+    "length": 4.25,
+    "width": 1.76,
+    "height": 1.43,
+    "wheelbase": 2.6,
+    "track": 1.5,
+    "frontOverhang": 0.88,
+    "rearOverhang": 0.77,
+    "groundClearance": 0.14,
+    "wheelRadius": 0.31,
+    "wheelWidth": 0.195
+  },
+  "profile": {
+    "noseHeight": 0.72,
+    "hoodHeight": 0.9,
+    "beltline": 0.92,
+    "deckHeight": 0.96,
+    "tailHeight": 0.9,
+    "windshieldBaseX": 1.08,
+    "roofFrontX": 0.3,
+    "roofRearX": -1.35,
+    "rearWindowBaseX": -1.85,
+    "pillarBX": -0.25,
+    "tumblehome": 0.22,
+    "cornerRadius": 0.17,
+    "roofCornerRadius": 0.12,
+    "archClearance": 0.07
+  },
+  "cargo": "hatch",
+  "assemblies": {
+    "engine-bay": {
+      "length": 1.0,
+      "width": 1.1,
+      "height": 0.5
+    },
+    "wheel-brake": {
+      "rimRadius": 0.2,
+      "rimWidth": 0.17,
+      "discRadius": 0.145,
+      "discThickness": 0.014,
+      "padThickness": 0.014
+    }
+  },
+  "placements": {
+    "engine-bay": [
+      {
+        "position": [1.26, 0.45, 0.0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      }
+    ],
+    "wheel-brake": [
+      {
+        "position": [1.245, 0.31, 0.75],
+        "rotation": [0, 0, 0],
+        "scale": [0.9688, 0.9688, 0.9688]
+      },
+      {
+        "position": [1.245, 0.31, -0.75],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [0.9688, 0.9688, 0.9688]
+      },
+      {
+        "position": [-1.355, 0.31, 0.75],
+        "rotation": [0, 0, 0],
+        "scale": [0.9688, 0.9688, 0.9688]
+      },
+      {
+        "position": [-1.355, 0.31, -0.75],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [0.9688, 0.9688, 0.9688]
+      }
+    ]
+  }
+}

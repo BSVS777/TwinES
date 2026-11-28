@@ -36,6 +36,114 @@
     "images": []
   },
   {
+    "file": "hatchback-fit.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "hatchback-fit"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-28",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "hatchback-generic.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "hatchback-generic"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-28",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "suv-tucson.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "suv-tucson"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-28",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "suv-generic.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "suv-generic"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-28",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "pickup-hilux.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "pickup-hilux"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-28",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
+    "file": "pickup-generic.glb",
+    "origin": {
+      "kind": "generator",
+      "generator": "tools/blender/generate.py",
+      "generatorVersion": "1.0.0",
+      "preset": "pickup-generic"
+    },
+    "licence": "project-original",
+    "tool": {
+      "blender": "5.2.3",
+      "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
+    },
+    "producedOn": "2026-11-28",
+    "paidService": false,
+    "noLogosBadgesOrBrandNames": true,
+    "images": []
+  },
+  {
     "file": "engine-bay.glb",
     "origin": {
       "kind": "generator",

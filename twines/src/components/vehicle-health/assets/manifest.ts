@@ -1,5 +1,11 @@
 import corolla from "../../../../tools/blender/presets/sedan-corolla.json";
+import genericHatchback from "../../../../tools/blender/presets/hatchback-generic.json";
+import genericPickup from "../../../../tools/blender/presets/pickup-generic.json";
 import genericSedan from "../../../../tools/blender/presets/sedan-generic.json";
+import genericSuv from "../../../../tools/blender/presets/suv-generic.json";
+import fit from "../../../../tools/blender/presets/hatchback-fit.json";
+import hilux from "../../../../tools/blender/presets/pickup-hilux.json";
+import tucson from "../../../../tools/blender/presets/suv-tucson.json";
 import type { AssemblyAsset, ShellAsset, SystemDefinition, VehicleAssetManifest } from "./types";
 
 /**
@@ -61,6 +67,32 @@ const SEDAN_GENERIC: ShellAsset = {
 };
 
 /**
+ * The other three specific shells and the three generic ones. Each pair is one body type: the specific shell has the
+ * proportions of the seeded model, the generic one is a different, plainer proportion of the same topology. The
+ * placements are the preset JSON the generator also reads, as for the sedans.
+ */
+const specific = (id: string, make: string, model: string, bodyType: "hatchback" | "suv" | "pickup", preset: { placements: unknown }): ShellAsset => ({
+  id,
+  file: `/models/${id}.glb`,
+  match: { kind: "specific", make, model, bodyType },
+  placements: preset.placements as ShellAsset["placements"],
+});
+
+const generic = (id: string, bodyType: "hatchback" | "suv" | "pickup", preset: { placements: unknown }): ShellAsset => ({
+  id,
+  file: `/models/${id}.glb`,
+  match: { kind: "generic", bodyType },
+  placements: preset.placements as ShellAsset["placements"],
+});
+
+const HATCHBACK_FIT = specific("hatchback-fit", "Honda", "Fit", "hatchback", fit);
+const HATCHBACK_GENERIC = generic("hatchback-generic", "hatchback", genericHatchback);
+const SUV_TUCSON = specific("suv-tucson", "Hyundai", "Tucson", "suv", tucson);
+const SUV_GENERIC = generic("suv-generic", "suv", genericSuv);
+const PICKUP_HILUX = specific("pickup-hilux", "Toyota", "Hilux", "pickup", hilux);
+const PICKUP_GENERIC = generic("pickup-generic", "pickup", genericPickup);
+
+/**
  * The two systems. Each hotspot sits on top of the assembly it opens, in assembly-local space (the
  * engine bay's is above the spark plugs, the wheels' on the outer face of the hub), and the camera
  * focuses instance 0 of the assembly: the engine bay, and the front wheel on the +Z side.
@@ -84,9 +116,9 @@ const SYSTEMS: readonly SystemDefinition[] = [
   },
 ];
 
-/** The production manifest: the Corolla and the generic sedan are the first shells, and every part belongs to one of the two systems. */
+/** The production manifest: eight shells (a specific and a generic one per body type), and every part belongs to one of the two systems. */
 export const MANIFEST: VehicleAssetManifest = {
-  shells: [SEDAN_COROLLA, SEDAN_GENERIC],
+  shells: [SEDAN_COROLLA, SEDAN_GENERIC, HATCHBACK_FIT, HATCHBACK_GENERIC, SUV_TUCSON, SUV_GENERIC, PICKUP_HILUX, PICKUP_GENERIC],
   assemblies: [ENGINE_BAY, WHEEL_BRAKE],
   systems: SYSTEMS,
 };

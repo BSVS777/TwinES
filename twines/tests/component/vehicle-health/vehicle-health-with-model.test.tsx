@@ -20,6 +20,12 @@ vi.mock("@react-three/drei", () => ({
 vi.mock("@/components/vehicle-health/three/CameraRig", () => ({
   CameraRig: ({ autoRotate }: { autoRotate: boolean }) => <div data-testid="camera-rig" data-auto-rotate={String(autoRotate)} />,
 }));
+// These cases cover how the page wires the model to the part list, so they run on the primitive scene: the manifest
+// handed to the real Vehicle3D has no shell (the shells themselves are covered in vehicle-3d.test.tsx and the e2e specs).
+vi.mock("@/components/vehicle-health/assets/manifest", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/vehicle-health/assets/manifest")>();
+  return { ...actual, MANIFEST: { ...actual.MANIFEST, shells: [] } };
+});
 vi.mock("@/components/vehicle-health/VehicleScene", () => ({
   VehicleScene: ({ model }: { model: { bodyType: string } }) => <div data-testid="vehicle-scene" data-body-type={model.bodyType} />,
 }));

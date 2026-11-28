@@ -1,0 +1,81 @@
+{
+  "id": "suv-generic",
+  "bodyType": "suv",
+  "source": {
+    "kind": "parametric"
+  },
+  "dimensions": {
+    "length": 4.62,
+    "width": 1.88,
+    "height": 1.75,
+    "wheelbase": 2.74,
+    "track": 1.62,
+    "frontOverhang": 0.9,
+    "rearOverhang": 0.98,
+    "groundClearance": 0.21,
+    "wheelRadius": 0.37,
+    "wheelWidth": 0.245
+  },
+  "profile": {
+    "noseHeight": 0.95,
+    "hoodHeight": 1.12,
+    "beltline": 1.13,
+    "deckHeight": 1.17,
+    "tailHeight": 1.08,
+    "windshieldBaseX": 1.25,
+    "roofFrontX": 0.7,
+    "roofRearX": -1.92,
+    "rearWindowBaseX": -2.2,
+    "pillarBX": -0.15,
+    "tumblehome": 0.1,
+    "cornerRadius": 0.13,
+    "roofCornerRadius": 0.09,
+    "archClearance": 0.08
+  },
+  "cargo": "hatch",
+  "assemblies": {
+    "engine-bay": {
+      "length": 1.0,
+      "width": 1.1,
+      "height": 0.5
+    },
+    "wheel-brake": {
+      "rimRadius": 0.2,
+      "rimWidth": 0.17,
+      "discRadius": 0.145,
+      "discThickness": 0.014,
+      "padThickness": 0.014
+    }
+  },
+  "placements": {
+    "engine-bay": [
+      {
+        "position": [1.425, 0.67, 0.0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1]
+      }
+    ],
+    "wheel-brake": [
+      {
+        "position": [1.41, 0.37, 0.81],
+        "rotation": [0, 0, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      },
+      {
+        "position": [1.41, 0.37, -0.81],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      },
+      {
+        "position": [-1.33, 0.37, 0.81],
+        "rotation": [0, 0, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      },
+      {
+        "position": [-1.33, 0.37, -0.81],
+        "rotation": [0, 3.141592653589793, 0],
+        "scale": [1.1562, 1.1562, 1.1562]
+      }
+    ]
+  }
+}
