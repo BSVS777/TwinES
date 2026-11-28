@@ -38,12 +38,19 @@ MIN_TIP = 0.25  # the fascia never shrinks below this fraction of its height
 ENDS = (0.0, 0.012, 0.035, 0.07, 0.115, 0.17, 0.24, 0.34)
 # (height along the flank from 0 to 1, outward offset in metres): a belly, then a crease and a small tuck.
 FLANK = ((0.22, 0.008), (0.5, 0.013), (0.72, 0.017), (0.78, -0.004))
+CABIN_FRONT, CABIN_REAR, CABIN_ROOF = 14, 10, 12  # cabin stations along the windshield, the rear window and the roof
+MIDDLE_STATIONS = 54  # body stations between the two ends; twice as many as before so the beltline crease is not jagged
+FLANK_FADE = 0.6  # the character line reaches its full offset this far from each end
 CROWN, ROOF_CROWN = 0.012, 0.02
 ROOF_PEAK = 0.55  # the roof is highest this far from its rear end, as a fraction of its length
 ROOF_DROP = (0.04, 0.025)  # how far below the full height the rear and front ends of the roof sit: the arch
 ARCH_LIFT = 0.012  # the arch centre sits a little above the axle
 ARCH_INNER_Y, ARCH_DEPTH = 0.60, 0.40  # the wells stop 6 cm behind the tire, not at the middle of the car
 SOFTEN_WIDTH = 0.010
+MIRROR_BEHIND_COWL, MIRROR_ABOVE_BELT = 0.3, 0.03  # a mirror sits this far behind the cowl and above the beltline
+PLAN_TIP = (0.74, 0.72)  # the half width at the tail and at the nose, as a fraction of the full half width
+PLAN_ROUND = 0.5  # length over which the body turns from the tip to its full width
+PLAN_ENDS = (0.0, 0.012, 0.035, 0.07, 0.12, 0.2, 0.3, 0.4, 0.5)
 DECK_RUN = {"trunk": 0.4, "bed": 0.12}  # how far from the tail the deck (or the bed rail) reaches its full height
 BED_FRONT_WALL = 0.04  # the wall between the bed and the back of the cab
 BED_ABOVE = 0.4  # the bed cutter rises this far above the rails, so it opens the top cleanly
@@ -75,6 +82,12 @@ def _rear_top(d, p, cargo):
     return [(-half, p["tailHeight"]), (-half + DECK_RUN[cargo], p["deckHeight"]), (p["rearWindowBaseX"], p["deckHeight"])]
 
 
+def _fade(e):
+    """0 at the end of the car rising to 1 over ``FLANK_FADE`` metres (smoothstep): the character line dies out before the corner."""
+    t = min(1.0, e / FLANK_FADE)
+    return t * t * (3 - 2 * t)
+
+
 def _body_top(d, p, cargo="trunk"):
     """The body's top line, tail to nose: a short deck, then a hood that falls in one line from the cowl to the nose."""
     half = d["length"] / 2
@@ -86,10 +99,20 @@ def _body_top(d, p, cargo="trunk"):
 
 
 def _plan(d):
-    """The body's half width against x as a fraction of the full half width: it narrows toward both ends."""
+    """The body's half width against x as a fraction of the full half width, ascending x.
+
+    Each end is a quarter ellipse over ``PLAN_ROUND`` metres that starts across the car, so the nose and the tail
+    turn into the flank in one rounded sweep: the earlier hand-placed points left a visible fold at the front
+    lower corner (task 15.10).
+    """
     half = d["length"] / 2
-    return [(-half, 0.74), (-half + 0.04, 0.83), (-half + 0.12, 0.91), (-half + 0.28, 0.97), (-half + 0.55, 1.0),
-            (half - 0.55, 1.0), (half - 0.28, 0.97), (half - 0.12, 0.91), (half - 0.04, 0.82), (half, 0.72)]
+
+    def corner(e, tip):
+        return tip + (1 - tip) * math.sqrt(1 - (1 - e / PLAN_ROUND) ** 2)
+
+    rear = [(-half + e, corner(e, PLAN_TIP[0])) for e in PLAN_ENDS]
+    front = [(half - e, corner(e, PLAN_TIP[1])) for e in reversed(PLAN_ENDS)]
+    return rear + front
 
 
 def _body_stations(d, p, cargo="trunk"):
@@ -99,25 +122,27 @@ def _body_stations(d, p, cargo="trunk"):
     plan = _plan(d)
     front = [half - e for e in ENDS]
     rear = [-half + e for e in reversed(ENDS)]
-    middle = [front[-1] + (rear[0] - front[-1]) * i / 27 for i in range(1, 27)]
+    middle = [front[-1] + (rear[0] - front[-1]) * i / MIDDLE_STATIONS for i in range(1, MIDDLE_STATIONS)]
     stations = []
     for x in front + middle + rear:
         z0, z1 = loft.curve(x, bottom), loft.smooth(x, top)
-        factor = _tip(min(half - x, x + half))
+        end = min(half - x, x + half)
+        factor = _tip(end)
+        fade = _fade(end)
         mid, span = (z0 + z1) / 2, (z1 - z0) / 2 * factor
         stations.append({
-            "x": x, "hw_bottom": hw * loft.curve(x, plan) * (1 - 0.07 * factor), "hw_top": hw * loft.curve(x, plan),
+            "x": x, "hw_bottom": hw * loft.smooth(x, plan) * (1 - 0.07 * factor), "hw_top": hw * loft.smooth(x, plan),
             "z0": mid - span, "z1": mid + span, "r_bottom": 0.05, "r_top": p["cornerRadius"],
-            "flank": tuple((t, dy * factor) for t, dy in FLANK), "crown": CROWN * factor,
+            "flank": tuple((t, dy * fade) for t, dy in FLANK), "crown": CROWN * factor,
         })
     return stations
 
 
 def _cabin_xs(p):
-    front = [p["windshieldBaseX"] + (p["roofFrontX"] - p["windshieldBaseX"]) * i / 6 for i in range(7)]
-    rear = [p["roofRearX"] + (p["rearWindowBaseX"] - p["roofRearX"]) * i / 5 for i in range(6)]
+    front = [p["windshieldBaseX"] + (p["roofFrontX"] - p["windshieldBaseX"]) * i / CABIN_FRONT for i in range(CABIN_FRONT + 1)]
+    rear = [p["roofRearX"] + (p["rearWindowBaseX"] - p["roofRearX"]) * i / CABIN_REAR for i in range(CABIN_REAR + 1)]
     span = p["roofFrontX"] - p["roofRearX"]
-    roof = [p["roofRearX"] + span * i / 6 for i in range(1, 6)]
+    roof = [p["roofRearX"] + span * i / CABIN_ROOF for i in range(1, CABIN_ROOF)]
     pillar = [p["pillarBX"] + PILLAR_B_HALF_WIDTH, p["pillarBX"] - PILLAR_B_HALF_WIDTH]
     return sorted({round(x, 4) for x in front + rear + roof + pillar}, reverse=True)
 
@@ -141,7 +166,7 @@ def _cabin_stations(d, p, xs, top, width):
     plan = _plan(d)
     return [
         # the cabin base never leaves the body, even where the body tapers toward a tailgate that sits close to the tail
-        {"x": x, "hw_bottom": min(base, d["width"] / 2 * loft.curve(x, plan) - 0.06), "hw_top": loft.curve(x, width),
+        {"x": x, "hw_bottom": min(base, d["width"] / 2 * loft.smooth(x, plan) - 0.06), "hw_top": loft.curve(x, width),
          "z0": z0, "z1": loft.smooth(x, top),
          "r_bottom": 0.04, "r_top": p["roofCornerRadius"], "crown": ROOF_CROWN}
         for x in xs
@@ -247,6 +272,16 @@ def _take_wells(body_bm, preset):
     return taken
 
 
+def _mirrors(bm, preset):
+    """A wing mirror on each side at the foot of the A pillar: a housing on a short stalk, painted like the body."""
+    p = preset.profile
+    base = preset.dimensions["width"] / 2 - 0.07  # the half width of the cabin at its base
+    x, z = p["windshieldBaseX"] - MIRROR_BEHIND_COWL, p["beltline"] + MIRROR_ABOVE_BELT
+    for side in (1, -1):
+        loft.box(bm, (x, side * (base + 0.05), z), (0.14, 0.09, 0.08))  # housing
+        loft.box(bm, (x + 0.02, side * (base - 0.02), z - 0.03), (0.07, 0.08, 0.025))  # stalk
+
+
 def _place_anchors(collection, preset):
     to_blender = Matrix.Rotation(math.radians(90), 4, "X")  # glTF Y-up space to Blender Z-up space
     # A transform written in glTF axes becomes C @ T @ C^-1 in Blender axes, so the exporter's own
@@ -307,6 +342,7 @@ def build(preset, blender_scene, collection):
     loft.append(trim_bm, pockets_bm)  # the pockets around the glass are dark, so the glass reads as tinted, not painted
     wells_bm.free()
     pockets_bm.free()
+    _mirrors(body_bm, preset)
 
     scene.soften(scene.mesh_object(collection, "shell-body", body_bm, "paint", root), SOFTEN_WIDTH)
     scene.soften(scene.mesh_object(collection, "shell-cabin", cabin_bm, "paint", root), SOFTEN_WIDTH)

@@ -3,31 +3,31 @@
   "bodyType": "sedan",
   "source": { "kind": "parametric" },
   "dimensions": {
-    "length": 4.78,
-    "width": 1.82,
-    "height": 1.45,
-    "wheelbase": 2.78,
-    "track": 1.57,
+    "length": 4.95,
+    "width": 1.84,
+    "height": 1.47,
+    "wheelbase": 2.88,
+    "track": 1.58,
     "frontOverhang": 0.95,
-    "rearOverhang": 1.05,
+    "rearOverhang": 1.12,
     "groundClearance": 0.15,
     "wheelRadius": 0.32,
     "wheelWidth": 0.205
   },
   "profile": {
-    "noseHeight": 0.76,
-    "hoodHeight": 0.96,
-    "beltline": 0.985,
+    "noseHeight": 0.78,
+    "hoodHeight": 0.95,
+    "beltline": 1.0,
     "deckHeight": 1.0,
-    "tailHeight": 0.86,
+    "tailHeight": 0.92,
     "windshieldBaseX": 1.2,
-    "roofFrontX": 0.38,
-    "roofRearX": -0.95,
-    "rearWindowBaseX": -1.62,
-    "pillarBX": -0.28,
-    "tumblehome": 0.22,
-    "cornerRadius": 0.17,
-    "roofCornerRadius": 0.12,
+    "roofFrontX": 0.62,
+    "roofRearX": -1.2,
+    "rearWindowBaseX": -1.72,
+    "pillarBX": -0.3,
+    "tumblehome": 0.14,
+    "cornerRadius": 0.12,
+    "roofCornerRadius": 0.09,
     "archClearance": 0.07
   },
   "cargo": "trunk",
@@ -43,13 +43,13 @@
   },
   "placements": {
     "engine-bay": [
-      { "position": [1.45, 0.5, 0.0], "rotation": [0, 0, 0], "scale": [1, 1, 1] }
+      { "position": [1.535, 0.5, 0.0], "rotation": [0, 0, 0], "scale": [1, 1, 1] }
     ],
     "wheel-brake": [
-      { "position": [1.44, 0.32, 0.785], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
-      { "position": [1.44, 0.32, -0.785], "rotation": [0, 3.141592653589793, 0], "scale": [1, 1, 1] },
-      { "position": [-1.34, 0.32, 0.785], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
-      { "position": [-1.34, 0.32, -0.785], "rotation": [0, 3.141592653589793, 0], "scale": [1, 1, 1] }
+      { "position": [1.525, 0.32, 0.79], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      { "position": [1.525, 0.32, -0.79], "rotation": [0, 3.141592653589793, 0], "scale": [1, 1, 1] },
+      { "position": [-1.355, 0.32, 0.79], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+      { "position": [-1.355, 0.32, -0.79], "rotation": [0, 3.141592653589793, 0], "scale": [1, 1, 1] }
     ]
   }
 }
