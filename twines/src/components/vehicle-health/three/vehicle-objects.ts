@@ -1,6 +1,7 @@
-import type { Material, Mesh, Object3D } from "three";
+import type { Material, Mesh, MeshStandardMaterial, Object3D } from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { AssemblyId, ShellAsset, VehicleAssetManifest } from "../assets/types";
+import type { AssemblyAsset, AssemblyId, ShellAsset, VehicleAssetManifest } from "../assets/types";
+import { BASE_EMISSIVE, partMesh, type BaseEmissive } from "./part-interaction";
 
 /** One placed copy of an assembly: one engine bay, or one of the four wheels. */
 export interface AssemblyInstance {
@@ -39,6 +40,20 @@ function cloneScene(source: Object3D): Object3D {
   return copy;
 }
 
+/**
+ * Gives every part mesh of an instance a material of its own and remembers its starting glow, so that
+ * tinting one part never colors another that shared the material in the file.
+ */
+export function isolatePartMaterials(instance: Object3D, assembly: AssemblyAsset): void {
+  for (const partId of Object.keys(assembly.parts) as (keyof AssemblyAsset["parts"])[]) {
+    const mesh = partMesh(instance, assembly, partId);
+    if (!mesh || Array.isArray(mesh.material)) continue;
+    const material = mesh.material.clone() as MeshStandardMaterial;
+    mesh.material = material;
+    if (material.emissive) mesh.userData[BASE_EMISSIVE] = { color: material.emissive.clone(), intensity: material.emissiveIntensity } satisfies BaseEmissive;
+  }
+}
+
 function fileOf(gltfs: Readonly<Record<string, GLTF>>, url: string): GLTF {
   const gltf = gltfs[url];
   if (!gltf) throw new Error(`the loaded files hold no ${url}`);
@@ -47,8 +62,8 @@ function fileOf(gltfs: Readonly<Record<string, GLTF>>, url: string): GLTF {
 
 /**
  * Builds the three.js objects of one vehicle from the cached files: a clone of the shell, and one
- * clone of each GLB assembly per placement transform the shell declares. Nothing in the cache is
- * changed. Assemblies built in code have no file to clone and are skipped here.
+ * clone of each GLB assembly per placement transform the shell declares, with each part mesh on a
+ * material of its own. Nothing in the cache is changed. Assemblies built in code have no file to clone and are skipped here.
  */
 export function buildVehicleObjects(manifest: VehicleAssetManifest, shell: ShellAsset, gltfs: Readonly<Record<string, GLTF>>): VehicleObjects {
   const assemblies: AssemblyInstance[] = [];
@@ -59,6 +74,7 @@ export function buildVehicleObjects(manifest: VehicleAssetManifest, shell: Shell
     const source = fileOf(gltfs, assembly.source.file).scene;
     placements.forEach(({ position, rotation, scale }, index) => {
       const object = cloneScene(source);
+      isolatePartMaterials(object, assembly);
       object.position.set(...position);
       object.rotation.set(...rotation, "XYZ");
       object.scale.set(...scale);

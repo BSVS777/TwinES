@@ -156,7 +156,18 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
               <SceneLighting theme={theme} ready={glb !== null} />
               {glb && (
                 <ModelErrorBoundary fallback={primitive} onError={() => setBrokenShellId(glb.shell.id)}>
-                  <GlbVehicle manifest={manifest} shell={glb.shell} gltfs={glb.gltfs} />
+                  <GlbVehicle
+                    manifest={manifest}
+                    shell={glb.shell}
+                    gltfs={glb.gltfs}
+                    layout={glb.layout}
+                    focus={focus}
+                    parts={parts}
+                    selectedPartId={selectedPartId}
+                    theme={theme}
+                    reducedMotion={reducedMotion}
+                    onSelect={onSelect}
+                  />
                   {showsSystemHotspots(focus) && (
                     <SystemHotspots
                       systems={systemSpecs(glb.layout, parts, selectedPartId)}

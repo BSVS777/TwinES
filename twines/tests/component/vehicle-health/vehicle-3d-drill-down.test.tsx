@@ -10,7 +10,7 @@ import { useVehicleAssets } from "@/components/vehicle-health/three/useVehicleAs
 import type { PartId } from "@/domain/part-health/catalog";
 import { PART_ROWS } from "./fixtures";
 import { stubMatchMedia } from "./match-media";
-import { rig } from "./r3f-doubles";
+import { model, rig } from "./r3f-doubles";
 
 // jsdom has no WebGL: the canvas, the anchors, the camera rig and the models are plain elements (see
 // r3f-doubles). The rig double keeps the props the container gave it, so a case can read the focus it
@@ -565,5 +565,47 @@ describe("Vehicle3D with a manifest that has a third system", () => {
     expect(hotspot).toHaveAccessibleName("Fixture system, attention: Orange, contains the selected part: Brake pads");
     expect(hotspot).toHaveTextContent("Orange");
     expect(hotspot).toHaveTextContent("Selected part inside");
+  });
+});
+
+describe("Vehicle3D hands the model what it needs to fade, hit-test and highlight", () => {
+  const modelProps = () => {
+    if (!model.props) throw new Error("the model was not rendered");
+    return model.props;
+  };
+
+  it("VIEW-17 passes the focus state, the layout, the rows, the theme and the motion preference", () => {
+    stubMatchMedia(true);
+    document.documentElement.setAttribute("data-theme", "dark");
+
+    renderModel({ selectedPartId: "coolant" });
+
+    expect(modelProps()).toMatchObject({
+      focus: { phase: "idle" },
+      selectedPartId: "coolant",
+      theme: "dark",
+      reducedMotion: true,
+      parts: PART_ROWS,
+    });
+    expect(modelProps().layout).toEqual(LAYOUT);
+  });
+
+  it("VIEW-20 follows the focus phase into the model, so it can fade the shell", () => {
+    renderModel();
+
+    fireEvent.click(systemButton(/^Engine bay/));
+    expect(modelProps().focus).toEqual({ phase: "focusing", systemId: "engine-bay" });
+    arrive("focusing", "engine-bay");
+    expect(modelProps().focus).toEqual({ phase: "focused", systemId: "engine-bay" });
+    escape();
+    expect(modelProps().focus).toEqual({ phase: "exiting", systemId: "engine-bay" });
+  });
+
+  it("VIEW-12 reports a part clicked on the model as a selection", () => {
+    const { onSelect } = renderModel();
+
+    act(() => (modelProps().onSelect as (partId: PartId) => void)("tires"));
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("tires");
   });
 });
