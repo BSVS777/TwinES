@@ -1,4 +1,5 @@
 import corolla from "../../../../tools/blender/presets/sedan-corolla.json";
+import genericSedan from "../../../../tools/blender/presets/sedan-generic.json";
 import type { AssemblyAsset, ShellAsset, SystemDefinition, VehicleAssetManifest } from "./types";
 
 /**
@@ -49,6 +50,17 @@ const SEDAN_COROLLA: ShellAsset = {
 };
 
 /**
+ * The generic sedan shell: any sedan that has no shell of its own (the seeded Nissan Sentra, for one). Same sedan
+ * topology as the Corolla with its own proportions; the placements are its preset JSON, as for the Corolla.
+ */
+const SEDAN_GENERIC: ShellAsset = {
+  id: "sedan-generic",
+  file: "/models/sedan-generic.glb",
+  match: { kind: "generic", bodyType: "sedan" },
+  placements: genericSedan.placements as unknown as ShellAsset["placements"],
+};
+
+/**
  * The two systems. Each hotspot sits on top of the assembly it opens, in assembly-local space (the
  * engine bay's is above the spark plugs, the wheels' on the outer face of the hub), and the camera
  * focuses instance 0 of the assembly: the engine bay, and the front wheel on the +Z side.
@@ -72,9 +84,9 @@ const SYSTEMS: readonly SystemDefinition[] = [
   },
 ];
 
-/** The production manifest: the Corolla is the first shell, and every part belongs to one of the two systems. */
+/** The production manifest: the Corolla and the generic sedan are the first shells, and every part belongs to one of the two systems. */
 export const MANIFEST: VehicleAssetManifest = {
-  shells: [SEDAN_COROLLA],
+  shells: [SEDAN_COROLLA, SEDAN_GENERIC],
   assemblies: [ENGINE_BAY, WHEEL_BRAKE],
   systems: SYSTEMS,
 };

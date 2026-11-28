@@ -92,7 +92,7 @@ describe("a complete fixture manifest", () => {
     ["ASSET-02", partMappingProblems],
     ["ASSET-03", systemProblems],
     ["ASSET-05", placementProblems],
-    ["ASSET-35", (manifest: VehicleAssetManifest) => presetProblems(manifest, PRESET_IDS)],
+    ["ASSET-35", (manifest: VehicleAssetManifest) => presetProblems(manifest, manifest.shells.map((entry) => entry.id))],
   ] as const)("%s passes", (_id, rule) => {
     expect(rule(GOOD)).toEqual([]);
   });
@@ -198,9 +198,9 @@ describe("ASSET-05 placements", () => {
 
 describe("ASSET-35 presets", () => {
   it("reports a shell without a preset file", () => {
-    const manifest = { ...GOOD, shells: [COROLLA_SHELL, shell("sedan-generic", { kind: "generic", bodyType: "sedan" }, COROLLA_PLACEMENTS)] };
+    const manifest = { ...GOOD, shells: [COROLLA_SHELL, shell("suv-generic", { kind: "generic", bodyType: "suv" }, COROLLA_PLACEMENTS)] };
 
-    expect(presetProblems(manifest, PRESET_IDS)).toEqual(["shell sedan-generic has 0 presets, expected exactly one"]);
+    expect(presetProblems(manifest, PRESET_IDS, false)).toEqual(["shell suv-generic has 0 presets, expected exactly one"]);
   });
 
   it("reports two presets for one shell", () => {

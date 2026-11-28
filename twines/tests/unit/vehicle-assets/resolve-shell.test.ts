@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
 import { normalizeName, resolveShell } from "@/components/vehicle-health/assets/resolve-shell";
 import type { VehicleAssetManifest } from "@/components/vehicle-health/assets/types";
 import { SEED_VEHICLES } from "../../../prisma/seed-data";
@@ -50,6 +51,15 @@ describe("resolveShell", () => {
 
     expect(resolvedId(sentra.make, sentra.model, sentra.bodyType)).toBe("sedan-generic");
     expect(resolvedId(rio.make, rio.model, rio.bodyType)).toBe("hatchback-generic");
+  });
+
+  it("ASSET-11 resolves the seeded Nissan Sentra to the generic sedan shell in the production manifest, and the Corolla stays specific", () => {
+    const sentra = seeded("TWN-OVR");
+    const corolla = seeded("TWN-GRN");
+
+    expect(resolvedId(sentra.make, sentra.model, sentra.bodyType, MANIFEST)).toBe("sedan-generic");
+    expect(resolveShell(MANIFEST, sentra)?.file).toBe("/models/sedan-generic.glb");
+    expect(resolvedId(corolla.make, corolla.model, corolla.bodyType, MANIFEST)).toBe("sedan-corolla");
   });
 
   it("ASSET-12 uses the generic shell for the same make with another model", () => {

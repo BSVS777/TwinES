@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
 import { run } from "../../../scripts/assets/check";
 import { FIXTURE_MANIFEST } from "../../support/glb-fixtures";
 import { loadFixtureRepository, type FixtureRepository } from "../../support/contract-repository";
@@ -45,10 +46,10 @@ describe("assets:check", () => {
   });
 
   it("checks the production manifest by default", async () => {
-    repository = await loadFixtureRepository();
+    repository = await loadFixtureRepository(MANIFEST);
     const { log } = capture();
 
-    // The production manifest has no shell yet, so the fixture's three GLBs are checked for names, extensions and images only.
+    // The repository holds one fixture GLB per shell and assembly of the production manifest, so every rule runs against it.
     expect(await run(repository.twinesRoot, log)).toBe(0);
   });
 });
