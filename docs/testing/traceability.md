@@ -74,6 +74,23 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | VIEW-08 | - | - | x | x | - |
 | VIEW-09 | - | - | x | x | - |
 | VIEW-10 | x | - | - | - | - |
+| VIEW-17 | x | - | - | - | - |
+| VIEW-18 | x | - | - | - | - |
+| VIEW-22 | x | - | - | - | - |
+| VIEW-28 | x | - | - | - | - |
+| VIEW-29 | x | - | - | - | - |
+| VIEW-31 | x | - | - | - | - |
+| VIEW-32 | x | - | - | - | - |
+| VIEW-33 | x | - | - | - | - |
+| VIEW-34 | x | - | - | - | - |
+| VIEW-35 | x | - | - | - | - |
+| VIEW-36 | x | - | - | - | - |
+| VIEW-37 | x | - | - | - | - |
+| VIEW-38 | x | - | - | - | - |
+| VIEW-39 | x | - | - | - | - |
+| VIEW-40 | x | - | - | - | - |
+| VIEW-41 | x | - | - | - | - |
+| VIEW-42 | x | - | - | - | - |
 | THEME-01 | x | - | - | - | - |
 | THEME-02 | x | - | - | - | - |
 | THEME-03 | x | - | - | - | - |
@@ -209,6 +226,23 @@ Status: 59 of 59 scenarios have at least one automated test, 31 also have an end
 | VIEW-08 | Technician sees the service action | - | - | `component/vehicle-health/part-detail-panel.test.tsx`: service action<br>`component/vehicle-health/vehicle-health-view.test.tsx`: offers Mark as serviced to a technician, prefilled with the vehicle's mileage, and reports the selected part | `e2e/technician.spec.ts`: a technician sees Mark as serviced for the selected part | - |
 | VIEW-09 | Owner does not see the service action | - | - | `component/vehicle-health/part-detail-panel.test.tsx`: never shows Mark as serviced to an owner, even when a callback is given<br>`component/vehicle-health/vehicle-health-view.test.tsx`: never shows Mark as serviced to an owner<br>`component/vehicle-health/vehicle-health-with-model.test.tsx`: offers no action without a service vehicle | `e2e/technician.spec.ts`: an owner does not see Mark as serviced | - |
 | VIEW-10 | Part that belongs to no system | `unit/vehicle-assets/scene-layout.test.ts`: puts a part's hotspot at the assembly placement applied to the part's local anchor; reports the owning system of each part; gives a part that belongs to no system a direct zone on instance 0; makes every part loose when the manifest has no system | - | - | - | - |
+| VIEW-17 | Reduced motion makes drill-down instant | `unit/drill-down/focus-machine.test.ts`: aims the shell at the ghost opacity while focusing or focused and at opaque otherwise<br>`unit/drill-down/fade.test.ts`: uses the design's ghost opacity; moves toward a lower and a higher target without reaching it in one step; converges on the target and stops there; reaches the same opacity after a quarter second at 24 and at 120 frames per second; snaps to the target when it is within 0.01; keeps the current value when no time has passed or the time is not valid (the snap under reduced motion is VIEW-18) | - | - | - | - |
+| VIEW-18 | Preference changes during a transition | `unit/drill-down/focus-machine.test.ts`: resets from every phase to idle; an arrival tagged with another phase or another system returns the same object<br>`unit/drill-down/fade.test.ts`: snaps straight to the target under reduced motion | - | - | - | - |
+| VIEW-22 | Faded shell does not intercept clicks | `unit/drill-down/fade.test.ts`: is opaque and writes depth at full opacity; is transparent without depth writes below full opacity; is interactive only in idle (logic half; the raycast rule arrives with the viewer) | - | - | - | - |
+| VIEW-28 | Rotation pauses while focused and resumes after leaving | `unit/drill-down/focus-machine.test.ts`: pauses in every phase except idle and resumes after leaving only with nothing selected | - | - | - | - |
+| VIEW-29 | Repeated activation is idempotent | `unit/drill-down/focus-machine.test.ts`: closes during the focusing phase and ignores the late arrival of the interrupted camera move; walks the whole cycle: open, arrive, close, arrive back; keeps the same object when a reset hits idle; a repeated open is idempotent in focusing and in focused; an open during exiting is ignored | - | - | - | - |
+| VIEW-31 | Worst child status is shown | `unit/drill-down/system-status.test.ts`: returns the worst child status; ignores statuses of parts outside the system | - | - | - | - |
+| VIEW-32 | Yellow is enough | `unit/drill-down/system-status.test.ts`: one yellow part is enough | - | - | - | - |
+| VIEW-33 | No indicator when all parts are Green | `unit/drill-down/system-status.test.ts`: returns null when every part is green; returns null for a system with no parts or whose parts have no row | - | - | - | - |
+| VIEW-34 | Indicator updates after a service | `unit/drill-down/system-status.test.ts`: is recomputed from the rows it is given: after the only orange part is serviced it is null (logic half) | - | - | - | - |
+| VIEW-35 | Indicator is not color only | `unit/drill-down/system-status.test.ts`: names the attention status as text | - | - | - | - |
+| VIEW-36 | Overall status is unchanged | `unit/drill-down/system-status.test.ts`: does not change the rows it reads | - | - | - | - |
+| VIEW-37 | Marker shown for a selected part in a closed system | `unit/drill-down/system-status.test.ts`: finds the system that holds the selected part; states that the system contains the selected part | - | - | - | - |
+| VIEW-38 | No marker without a relevant selection | `unit/drill-down/system-status.test.ts`: returns null when nothing is selected; returns null for a part no system holds and when there are no systems | - | - | - | - |
+| VIEW-39 | Marker follows the selection | `unit/drill-down/system-status.test.ts`: follows the selection from one system to the other | - | - | - | - |
+| VIEW-40 | Marker and attention indicator coexist | `unit/drill-down/system-status.test.ts`: carries the attention status and the selected part together | - | - | - | - |
+| VIEW-41 | Focused system shows the highlighted part instead | `unit/drill-down/focus-machine.test.ts`: offers no system hotspot, and so no contains-selected-part marker, for the focused system (logic half) | - | - | - | - |
+| VIEW-42 | Hotspots are real named buttons | `unit/drill-down/system-status.test.ts`: is only the label when there is nothing to report (the accessible name of a system hotspot; the buttons arrive with the viewer) | - | - | - | - |
 
 ## Brand and theme (THEME)
 
