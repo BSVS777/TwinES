@@ -49,7 +49,7 @@ Assembly origin = the node `asm-*`, identity transform. `top` is the hotspot sug
 
 | Part | min | max | center | top |
 |------|-----|-----|--------|-----|
-| `part-engine-oil` | [-0.219, 0.09, -0.146] | [0.185, 0.217, 0.13] | [-0.017, 0.153, -0.008] | [-0.017, 0.217, -0.008] |
+| `part-engine-oil` | [-0.039, 0.09, -0.218] | [0.155, 0.217, -0.096] | [0.058, 0.153, -0.157] | [0.058, 0.217, -0.157] |
 | `part-oil-filter` | [0.024, -0.136, 0.219] | [0.136, -0.024, 0.351] | [0.08, -0.08, 0.285] | [0.08, -0.024, 0.285] |
 | `part-air-filter` | [0.06, -0.02, -0.517] | [0.49, 0.12, -0.275] | [0.275, 0.05, -0.396] | [0.275, 0.12, -0.396] |
 | `part-spark-plugs` | [-0.17, 0.12, -0.02] | [0.17, 0.25, 0.02] | [0.0, 0.185, 0.0] | [0.0, 0.25, 0.0] |
@@ -63,7 +63,7 @@ Assembly origin = the node `asm-*`, identity transform. `top` is the hotspot sug
 | `part-tires` | [-0.32, -0.32, -0.103] | [0.32, 0.32, 0.103] | [0, 0, 0] | [0, 0.32, 0] |
 | `part-brake-pads` | [0.009, 0.04, -0.072] | [0.111, 0.132, -0.028] | [0.06, 0.086, -0.05] | [0.06, 0.132, -0.05] |
 
-Notes for PR 7: the brake pads sit inboard (local `z < 0`) behind the rim, so the `wheels` focus box should include the whole wheel (bounds above) and the pad hotspot is best placed at its `top` value or nudged outward; the engine bay's six parts are spread over about 0.9 x 1.0 m, so their hotspots do not overlap.
+Notes for PR 7: the brake pads sit inboard (local `z < 0`) behind the rim, so the `wheels` focus box should include the whole wheel (bounds above) and the pad hotspot is best placed at its `top` value or nudged outward; the engine bay's six parts are spread over about 0.9 x 1.0 m, so their hotspots do not overlap. (Correction, task 16.10, 2026-11-28: the first measurement of `part-engine-oil` spanned the whole block, so its hotspot sat 4 cm from the spark plugs' and the mouse could not reach it; the filler cap and the dipstick moved to the +Z side of the bay in the generator and the row above is the re-measurement. Every two part anchors are now at least 17 cm apart (the closest pair is the oil cap and the spark plugs, 0.171 m), and the contract requires at least 15 cm.)
 
 ## Screenshots (local, git-ignored; regenerate with the command above)
 

@@ -30,7 +30,7 @@
       "blender": "5.2.3",
       "optimizer": "@gltf-transform 4.5.1 (dedup, prune, weld, meshopt medium) with meshoptimizer 1.3.0"
     },
-    "producedOn": "2026-11-24",
+    "producedOn": "2026-11-28",
     "paidService": false,
     "noLogosBadgesOrBrandNames": true,
     "images": []

@@ -4,7 +4,7 @@ import { NodeIO, type Document, type Node } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { getBounds } from "@gltf-transform/functions";
 import { MeshoptDecoder } from "meshoptimizer";
-import { ALLOWED_EXTENSIONS, ASSEMBLY_BYTE_BUDGET, SHELL_BYTE_BUDGET, TRIANGLE_BUDGET } from "../../src/components/vehicle-health/assets/budgets";
+import { ALLOWED_EXTENSIONS, ASSEMBLY_BYTE_BUDGET, MIN_PART_ANCHOR_SEPARATION, SHELL_BYTE_BUDGET, TRIANGLE_BUDGET } from "../../src/components/vehicle-health/assets/budgets";
 import { MANIFEST } from "../../src/components/vehicle-health/assets/manifest";
 import type { AssemblyAsset, ShellAsset, VehicleAssetManifest } from "../../src/components/vehicle-health/assets/types";
 
@@ -154,6 +154,23 @@ function anchorOf(node: Node): Vec3 {
   return [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2];
 }
 
+/**
+ * The pairs of parts whose anchors are closer than `MIN_PART_ANCHOR_SEPARATION`: their hotspots would
+ * overlap and the one underneath could not be clicked. One sentence per pair, in the order given.
+ */
+export function crowdedPairs(anchors: ReadonlyArray<readonly [string, Vec3]>): string[] {
+  const problems: string[] = [];
+  anchors.forEach(([first, a], index) => {
+    for (const [second, b] of anchors.slice(index + 1)) {
+      const distance = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      if (distance < MIN_PART_ANCHOR_SEPARATION - 1e-9) {
+        problems.push(`parts "${first}" and "${second}" have anchors ${round(distance)} m apart; their hotspots need at least ${MIN_PART_ANCHOR_SEPARATION} m so each can be clicked`);
+      }
+    }
+  });
+  return problems;
+}
+
 function checkMeasures(file: string, document: Document, assembly: AssemblyAsset, root: Node): Violation[] {
   const violations: Violation[] = [];
   const bounds = getBounds(root);
@@ -162,14 +179,17 @@ function checkMeasures(file: string, document: Document, assembly: AssemblyAsset
       violations.push({ file, rule: "contract assembly bounds", detail: `measured ${side} ${show(bounds[side])} differs from the manifest ${show(assembly.bounds[side])}` });
     }
   }
+  const measuredAnchors: Array<readonly [string, Vec3]> = [];
   for (const [partId, entry] of Object.entries(assembly.parts)) {
     const [node] = named(document, entry.node);
     if (!node?.getMesh()) continue;
     const measured = anchorOf(node);
+    measuredAnchors.push([partId, measured]);
     if (differs(measured, entry.anchor, MEASURE_TOLERANCE)) {
       violations.push({ file, rule: "contract part anchor", detail: `part "${partId}" measured anchor ${show(measured)} differs from the manifest ${show(entry.anchor)}` });
     }
   }
+  for (const detail of crowdedPairs(measuredAnchors)) violations.push({ file, rule: "contract part separation", detail });
   return violations;
 }
 

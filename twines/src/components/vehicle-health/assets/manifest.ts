@@ -4,14 +4,15 @@ import type { AssemblyAsset, ShellAsset, SystemDefinition, VehicleAssetManifest 
 /**
  * Engine bay: six selectable parts spread over about 0.9 by 1.0 m. Anchors are the top of each part's
  * bounding box in assembly-local space (glTF axes, Y up, front at +X), as measured in
- * `openspec/changes/visual-polish-3d-brand/s0-findings.md`; the contract check re-measures them on the GLB.
+ * `openspec/changes/visual-polish-3d-brand/s0-findings.md`; the contract check re-measures them on the GLB
+ * and requires every two of them to be at least `MIN_PART_ANCHOR_SEPARATION` apart, so each can be clicked.
  */
 const ENGINE_BAY: AssemblyAsset = {
   id: "engine-bay",
   source: { kind: "glb", file: "/models/engine-bay.glb" },
   root: "asm-engine-bay",
   parts: {
-    "engine-oil": { node: "part-engine-oil", anchor: [-0.017, 0.217, -0.008] },
+    "engine-oil": { node: "part-engine-oil", anchor: [0.058, 0.217, -0.157] },
     "oil-filter": { node: "part-oil-filter", anchor: [0.08, -0.024, 0.285] },
     "air-filter": { node: "part-air-filter", anchor: [0.275, 0.12, -0.396] },
     "spark-plugs": { node: "part-spark-plugs", anchor: [0.0, 0.25, 0.0] },

@@ -44,6 +44,7 @@ def _build(target, blender_scene, collection, presets, naming, shell, assemblies
     if target in naming.ASSEMBLY_PARTS:
         assemblies.build(target, presets.load(assemblies.REFERENCE_PRESET), collection)
         naming.assert_assembly_contract(collection, target)
+        looks.assert_assembly_look(collection, target)
         return target
     preset = presets.load(target)
     shell.build(preset, blender_scene, collection)

@@ -17,6 +17,9 @@ Task 11.9 adds three more, after the shell was seen in the app:
 - the glass is backed by a dark interior, not by paint (glass over paint reads as an opaque gray panel).
 
 All rules read the generated meshes before the exporter applies its modifiers.
+
+Task 16.10 adds one for the assemblies: the hotspots of two parts of one assembly are at least 15 cm apart
+(the engine-oil and spark-plugs anchors were 4 cm apart, so the mouse could not reach the one underneath).
 """
 
 import bmesh
@@ -35,6 +38,10 @@ BELT_MARGIN = 0.08
 MIN_CAB_FORWARD = 0.72  # the front of the cabin, measured from the tail, as a fraction of the car length
 MIN_ROOF_ARCH = 0.015  # the roof centre rises at least this far above the mean of two probes near its ends, metres
 ROOF_PROBE = 0.12  # how far inside the roof ends those two probes sit
+# Two part hotspots of one assembly at least this far apart (metres): a hotspot button is about 22 px with its ring and
+# the engine bay focus framing shows about 185 px per metre, so one button is about 12 cm and 15 cm leaves a quarter of
+# a button of margin: no button covers the center of another.
+MIN_PART_SEPARATION = 0.15
 
 
 class LookError(Exception):
@@ -196,4 +203,30 @@ def assert_shell_look(collection, preset) -> None:
         raise LookError(f"look rules violated in '{collection.name}':\n  " + "\n  ".join(problems))
 
 
-__all__ = ["LookError", "assert_shell_look"]
+def _part_anchor(obj):
+    """Where the app puts the hotspot of a part: the top of its bounding box, centered on the other two axes."""
+    coords = [v.co for v in obj.data.vertices]
+    xs, ys, zs = [c.x for c in coords], [c.y for c in coords], [c.z for c in coords]
+    return Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, max(zs)))
+
+
+def assert_assembly_look(collection, assembly) -> None:
+    """Fail loudly unless every part hotspot of ``assembly`` can be clicked on its own.
+
+    The anchors of two parts of one assembly must be at least ``MIN_PART_SEPARATION`` apart (the same number as
+    ``MIN_PART_ANCHOR_SEPARATION`` in ``budgets.ts``). Distances do not depend on the axis convention, so they
+    are measured in Blender space.
+    """
+    parts = sorted((o for o in collection.all_objects if o.name.startswith("part-") and o.data is not None), key=lambda o: o.name)
+    anchors = [(o.name[len("part-"):], _part_anchor(o)) for o in parts]
+    problems = []
+    for index, (first, a) in enumerate(anchors):
+        for second, b in anchors[index + 1:]:
+            distance = (a - b).length
+            if distance < MIN_PART_SEPARATION - 1e-9:
+                problems.append(f"parts '{first}' and '{second}' have anchors {distance * 1000:.0f} mm apart; their hotspots need at least {MIN_PART_SEPARATION * 1000:.0f} mm so each can be clicked")
+    if problems:
+        raise LookError(f"look rules violated in assembly '{assembly}':\n  " + "\n  ".join(problems))
+
+
+__all__ = ["LookError", "assert_assembly_look", "assert_shell_look"]

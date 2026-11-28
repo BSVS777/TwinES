@@ -414,9 +414,29 @@ describe("manifest measures", () => {
   it("reports a part whose measured anchor differs from the manifest, with the measured value", () => {
     const input = validInput();
     const document = glb(input, "wheel-brake.glb").document;
-    find(document, "part-tires").setMesh(addMesh(document, "part-tires", { min: [-0.05, 0.1, -0.05], max: [0.05, 0.2, 0.05] }));
+    find(document, "part-tires").setMesh(addMesh(document, "part-tires", { min: [0.2, 0.2, -0.05], max: [0.3, 0.3, 0.05] }));
 
-    expect(check(input)).toEqual([{ file: "wheel-brake.glb", rule: "contract part anchor", detail: 'part "tires" measured anchor [0, 0.2, 0] differs from the manifest [0, 0.32, 0]' }]);
+    expect(check(input)).toEqual([{ file: "wheel-brake.glb", rule: "contract part anchor", detail: 'part "tires" measured anchor [0.25, 0.3, 0] differs from the manifest [0, 0.32, 0]' }]);
+  });
+
+  it("reports two parts whose measured anchors are closer than the hotspot separation, naming both", () => {
+    const input = validInput();
+    const document = glb(input, "wheel-brake.glb").document;
+    find(document, "part-brake-pads").setMesh(addMesh(document, "part-brake-pads", { min: [-0.05, 0.22, -0.05], max: [0.05, 0.32, 0.05] }));
+
+    expect(check(input)).toContainEqual({
+      file: "wheel-brake.glb",
+      rule: "contract part separation",
+      detail: 'parts "tires" and "brake-pads" have anchors 0 m apart; their hotspots need at least 0.15 m so each can be clicked',
+    });
+  });
+
+  it("accepts two part anchors exactly at the minimum separation", () => {
+    const input = validInput();
+    const document = glb(input, "wheel-brake.glb").document;
+    find(document, "part-brake-pads").setMesh(addMesh(document, "part-brake-pads", { min: [0.1, 0.22, -0.05], max: [0.2, 0.32, 0.05] }));
+
+    expect(check(input).filter((violation) => violation.rule === "contract part separation")).toEqual([]);
   });
 
   it("accepts a difference inside the tolerance", () => {

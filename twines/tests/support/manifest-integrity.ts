@@ -1,5 +1,6 @@
 import type { VehicleAssetManifest } from "@/components/vehicle-health/assets/types";
 import { MAINTENANCE_CATALOG } from "@/domain/part-health/catalog";
+import { crowdedPairs } from "../../scripts/assets/contract";
 
 /**
  * The manifest integrity rules as pure functions over any manifest, so the same rules run on the real
@@ -92,4 +93,11 @@ export function presetProblems(manifest: VehicleAssetManifest, presetIds: readon
     }
   }
   return problems;
+}
+
+/** Hotspot separation: in each assembly every part hotspot is far enough from the others to be clicked on its own. */
+export function hotspotSeparationProblems(manifest: VehicleAssetManifest): string[] {
+  return manifest.assemblies.flatMap((assembly) =>
+    crowdedPairs(Object.entries(assembly.parts).map(([partId, entry]) => [partId, entry.anchor] as const)).map((problem) => `assembly ${assembly.id}: ${problem}`),
+  );
 }

@@ -6,7 +6,7 @@ import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
 import { MAINTENANCE_CATALOG } from "@/domain/part-health/catalog";
 import type { AssemblyAsset, SystemDefinition, VehicleAssetManifest } from "@/components/vehicle-health/assets/types";
 import { COROLLA_PLACEMENTS, shell } from "../../support/asset-fixtures";
-import { partMappingProblems, placementProblems, presetProblems, systemProblems } from "../../support/manifest-integrity";
+import { hotspotSeparationProblems, partMappingProblems, placementProblems, presetProblems, systemProblems } from "../../support/manifest-integrity";
 
 const PRESETS_DIR = fileURLToPath(new URL("../../../tools/blender/presets/", import.meta.url));
 const PRESET_IDS = readdirSync(PRESETS_DIR)
@@ -61,6 +61,10 @@ describe("production manifest", () => {
         expect(value).toBeLessThanOrEqual(assembly.bounds.max[axis] as number);
       });
     }
+  });
+
+  it("keeps the hotspots of the parts of one assembly at least 15 cm apart, so each part can be clicked with the mouse", () => {
+    expect(hotspotSeparationProblems(MANIFEST)).toEqual([]);
   });
 
   it("ASSET-05 gives every shell a valid placement for every assembly (vacuous until the first shell lands)", () => {
@@ -147,6 +151,16 @@ describe("ASSET-03 systems", () => {
     expect(problems).toContain('system wheels declares assembly "missing", which is not in the manifest');
     expect(problems).toContain("system wheels has no label");
     expect(problems).toContain("system wheels has no valid focus anchor");
+  });
+});
+
+describe("hotspot separation", () => {
+  it("reports two parts whose hotspots nearly coincide, naming both and the distance", () => {
+    const crowded = withParts(ENGINE_BAY, { ...ENGINE_BAY.parts, "engine-oil": { node: "part-engine-oil", anchor: [0.02, 0.25, 0.0] } });
+
+    expect(hotspotSeparationProblems({ ...GOOD, assemblies: [crowded, WHEEL_BRAKE] })).toEqual([
+      'assembly engine-bay: parts "engine-oil" and "spark-plugs" have anchors 0.02 m apart; their hotspots need at least 0.15 m so each can be clicked',
+    ]);
   });
 });
 

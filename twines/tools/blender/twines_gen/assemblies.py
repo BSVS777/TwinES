@@ -53,9 +53,11 @@ def _engine_pieces(params):
             loft.cylinder(bm, at(x, 0, 0.45), 0.02, 0.05, "z", 12)  # coil pack
 
     def engine_oil(bm):
-        loft.cylinder(bm, at(0.15, 0.1, 0.36), 0.036, 0.04, "z", 18)  # filler cap
-        loft.cylinder(bm, at(-0.2, -0.1, 0.3), 0.008, 0.12, "z", 8)  # dipstick
-        loft.cylinder(bm, at(-0.2, -0.1, 0.42), 0.02, 0.014, "z", 14)  # dipstick handle
+        # Both pieces sit on the +Y side, away from the spark plugs on the centerline, so the hotspot of the part
+        # (the top of its box, centered) is clear of the plugs' (task 16.10; looks.MIN_PART_SEPARATION).
+        loft.cylinder(bm, at(0.12, 0.12, 0.36), 0.036, 0.04, "z", 18)  # filler cap on the head cover
+        loft.cylinder(bm, at(-0.02, 0.18, 0.3), 0.008, 0.12, "z", 8)  # dipstick on the block shoulder
+        loft.cylinder(bm, at(-0.02, 0.18, 0.42), 0.02, 0.014, "z", 14)  # dipstick handle
 
     def oil_filter(bm):
         loft.cylinder(bm, at(0.08, -0.26, -0.16), 0.05, 0.13, "y", 24)

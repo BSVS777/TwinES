@@ -31,8 +31,8 @@ describe("buildSceneLayout part hotspots", () => {
   it("VIEW-10 puts a part's hotspot at the assembly placement applied to the part's local anchor", () => {
     const { parts } = buildSceneLayout(FULL, COROLLA);
 
-    // engine-bay placement [1.4, 0.5, 0] plus the local anchor of engine-oil [-0.017, 0.217, -0.008]
-    near(parts["engine-oil"]!.position, [1.383, 0.717, -0.008]);
+    // engine-bay placement [1.4, 0.5, 0] plus the local anchor of engine-oil [0.058, 0.217, -0.157]
+    near(parts["engine-oil"]!.position, [1.458, 0.717, -0.157]);
     // wheel-brake front placement [1.385, 0.32, 0.765] plus the local anchor of tires [0, 0.32, 0]
     near(parts.tires!.position, [1.385, 0.64, 0.765]);
   });
