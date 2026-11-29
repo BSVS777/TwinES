@@ -1,9 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { SEED_EXPECTATIONS } from "../../prisma/seed-data";
 import { MAINTENANCE_CATALOG } from "../../src/domain/part-health/catalog";
 import { seedOwnerAccount, technicianAccount } from "./support/accounts";
 import { open, openOwnVehicle, registerVehicle, send, signInApi, signUpOwner } from "./support/app";
 import { expect, test } from "./support/test";
+import { MODEL_TIMEOUT, expectStillOverTime, position, waitUntilStill } from "./support/viewer";
 
 const STATUS_LABEL = { green: "Green", yellow: "Yellow", orange: "Orange", red: "Red" } as const;
 
@@ -21,20 +22,14 @@ const partHotspot = (page: Page, name: string) => model3D(page).getByRole("butto
 /** Opens a shell vehicle and waits until its model is on screen. */
 async function openModel(page: Page, plate: string, shell: string) {
   await openOwnVehicle(page, plate);
-  await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
-  await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+  await expect(model3D(page)).toHaveAttribute("data-model-source", "glb", { timeout: MODEL_TIMEOUT });
+  await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
   await expect(model3D(page)).toHaveAttribute("data-shell", shell);
 }
 
 async function enter(page: Page, label: "Engine bay" | "Wheels and brakes") {
   await systemHotspot(page, label).click();
   await expect(model3D(page)).toHaveAttribute("data-focus-phase", "focused");
-}
-
-/** Where an element is on screen, rounded to a pixel; a rotating model moves its hotspots. */
-async function position(target: Locator): Promise<string> {
-  const box = await target.boundingBox();
-  return box ? `${Math.round(box.x)},${Math.round(box.y)}` : "hidden";
 }
 
 /** Starts recording every change of the stage's `data-focus-phase` with its time, for the transition-length checks. */
@@ -218,8 +213,9 @@ test.describe("system drill-down", () => {
     expect(await timeInPhase(page, "exiting"), "reduced motion: the exit transition is a single step").toBeLessThan(250);
 
     // The camera is back where it started and stays there: no auto-rotation before, during or after.
-    await page.waitForTimeout(1500);
+    await waitUntilStill(wheels, "the camera settles after leaving");
     expect(await position(wheels), "no auto-rotation after leaving").toBe(home);
+    await expectStillOverTime(wheels, "no auto-rotation after leaving");
   });
 
   test("VIEW-17 without reduced motion the same transition is an animation (the control for the previous case)", async ({ page }) => {
@@ -244,11 +240,7 @@ test.describe("system drill-down", () => {
     await wheels.focus();
     await page.keyboard.press("Enter");
     await expect(model3D(page)).toHaveAttribute("data-focus-phase", "focused");
-    await page.waitForTimeout(1500);
-    const tires = partHotspot(page, "Tires");
-    const still = await position(tires);
-    await page.waitForTimeout(1000);
-    expect(await position(tires), "no rotation while focused").toBe(still);
+    await expectStillOverTime(partHotspot(page, "Tires"), "no rotation while focused");
 
     // Left with nothing selected: rotation resumes.
     await page.keyboard.press("Escape");
@@ -264,10 +256,42 @@ test.describe("system drill-down", () => {
     await expect(detailPanel(page).getByRole("heading", { name: "Tires" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(model3D(page)).toHaveAttribute("data-focus-phase", "idle");
-    await page.waitForTimeout(2000);
-    const paused = await position(wheels);
-    await page.waitForTimeout(1000);
-    expect(await position(wheels), "rotation stays paused with a part selected").toBe(paused);
+    await expectStillOverTime(wheels, "rotation stays paused with a part selected");
+  });
+
+  test("VIEW-30 and VIEW-42 Tab walks the back control, then every part hotspot of the focused system, then leaves the model", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openModel(page, "TWN-GRN", "sedan-corolla");
+    await systemHotspot(page, "Engine bay").focus();
+    await page.keyboard.press("Enter");
+    await expect(model3D(page)).toHaveAttribute("data-focus-phase", "focused");
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "");
+
+    await expect.poll(focused, { message: "focus moves to the back control when a system opens" }).toBe("Back to overview");
+    const walked: string[] = [];
+    for (let step = 0; step < 6; step += 1) {
+      await page.keyboard.press("Tab");
+      walked.push(await focused());
+    }
+
+    expect(walked).toEqual(["Engine oil: Green", "Oil filter: Green", "Air filter: Green", "Battery: Green", "Coolant: Green", "Spark plugs: Green"]);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.querySelector('[role="group"][aria-label="Vehicle 3D model"]')?.contains(document.activeElement)), "Tab leaves the model after its last hotspot").toBe(false);
+  });
+
+  test("VIEW-30 a screen reader is told which system opened and that the overview is back", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openModel(page, "TWN-GRN", "sedan-corolla");
+    const announcement = model3D(page).locator('[aria-live="polite"]');
+    await expect(announcement).toHaveText("");
+
+    await systemHotspot(page, "Engine bay").click();
+    await expect(model3D(page)).toHaveAttribute("data-focus-phase", "focused");
+    await expect(announcement).toHaveText("Engine bay opened: 6 parts can be selected. Press Escape or use the Back to overview button to return.");
+
+    await page.keyboard.press("Escape");
+    await expect(model3D(page)).toHaveAttribute("data-focus-phase", "idle");
+    await expect(announcement).toHaveText("Back to the overview.");
   });
 
   test("16.10 the engine-oil and spark-plugs hotspots can each be reached with a real mouse click in the engine bay", async ({ page }) => {
@@ -365,7 +389,7 @@ test.describe("system attention indicator", () => {
     await page.getByLabel("Plate").fill(vehicle.plate);
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("heading", { name: vehicle.plate })).toBeVisible();
-    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
     const wheels = systemHotspot(page, "Wheels and brakes");
     await expect(wheels).toHaveAttribute("aria-label", "Wheels and brakes, attention: Red");
 

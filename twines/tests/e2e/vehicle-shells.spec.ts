@@ -4,6 +4,7 @@ import type { HealthStatus } from "../../src/domain/part-health/health-estimator
 import { seedOwnerAccount, seedOwnerTwoAccount } from "./support/accounts";
 import { openOwnVehicle, signInApi } from "./support/app";
 import { expect, test } from "./support/test";
+import { MODEL_TIMEOUT } from "./support/viewer";
 
 const STATUS_LABEL: Record<HealthStatus, string> = { green: "Green", yellow: "Yellow", orange: "Orange", red: "Red" };
 const SEVERITY: readonly HealthStatus[] = ["green", "yellow", "orange", "red"];
@@ -37,8 +38,8 @@ function worstOf(plate: string, parts: readonly string[]): HealthStatus {
 async function openModel(page: Page, plate: string, shell: string, owner: "one" | "two") {
   await signInApi(page.context().request, owner === "one" ? seedOwnerAccount() : seedOwnerTwoAccount());
   await openOwnVehicle(page, plate);
-  await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
-  await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+  await expect(model3D(page)).toHaveAttribute("data-model-source", "glb", { timeout: MODEL_TIMEOUT });
+  await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
   await expect(model3D(page)).toHaveAttribute("data-shell", shell);
 }
 

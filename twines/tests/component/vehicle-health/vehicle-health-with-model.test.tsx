@@ -60,7 +60,7 @@ describe("VehicleHealthWithModel", () => {
     expect(screen.queryByRole("group", { name: "Vehicle diagram" })).not.toBeInTheDocument();
   });
 
-  it("VIEW-06 shows the 2D diagram and never loads the model when WebGL is unavailable", () => {
+  it("VIEW-06 and ASSET-17 show the 2D diagram and never load the model when WebGL is unavailable", () => {
     vi.mocked(useWebGLSupport).mockReturnValue(false);
     renderPage();
 

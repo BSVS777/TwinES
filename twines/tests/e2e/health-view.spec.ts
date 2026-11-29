@@ -1,9 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { SEED_EXPECTATIONS } from "../../prisma/seed-data";
 import { MAINTENANCE_CATALOG } from "../../src/domain/part-health/catalog";
 import { seedOwnerAccount } from "./support/accounts";
 import { ORIGIN, openOwnVehicle, ownVehicleId, send, signInApi } from "./support/app";
 import { expect, test } from "./support/test";
+import { MODEL_TIMEOUT, expectStillOverTime, position } from "./support/viewer";
 
 const STATUS_LABEL = { green: "Green", yellow: "Yellow", orange: "Orange", red: "Red" } as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,12 +37,6 @@ const rotationProbe = (page: Page, plate: string, source: "glb" | "primitive") =
  */
 async function primitiveModel(page: Page) {
   await page.route("**/models/*.glb", (route) => route.abort());
-}
-
-/** Where an element is on screen, rounded to a pixel; a rotating model moves its hotspots. */
-async function position(target: Locator): Promise<string> {
-  const box = await target.boundingBox();
-  return box ? `${Math.round(box.x)},${Math.round(box.y)}` : "hidden";
 }
 
 /** A part's hotspot on the model of a seeded vehicle, named with the status the seed gives that part. */
@@ -177,8 +172,8 @@ test.describe("vehicle health view", () => {
       if (source === "primitive") await primitiveModel(page);
       await openOwnVehicle(page, plate);
       await expect(model3D(page).locator("canvas")).toBeVisible();
-      await expect(model3D(page)).toHaveAttribute("data-model-source", source);
-      await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+      await expect(model3D(page)).toHaveAttribute("data-model-source", source, { timeout: MODEL_TIMEOUT });
+      await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
       const probe = rotationProbe(page, plate, source);
       await expect(probe).toBeAttached();
 
@@ -200,17 +195,14 @@ test.describe("vehicle health view", () => {
       }
 
       // The camera rig stops turning on the next frame and its damping settles; afterwards the position no longer changes.
-      await page.waitForTimeout(2000);
-      const settled = await position(probe);
-      await page.waitForTimeout(1000);
-      expect(await position(probe), "the model stays still after a selection").toBe(settled);
+      await expectStillOverTime(probe, "the model stays still after a selection");
     });
   }
 
   test("VIEW-03 the Corolla and the Tucson each show their own shell, with a hotspot per system", async ({ page }) => {
     await openOwnVehicle(page, "TWN-GRN");
-    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb", { timeout: MODEL_TIMEOUT });
     await expect(model3D(page)).toHaveAttribute("data-shell", "sedan-corolla");
     // The shell offers one hotspot per system, not one per part (VIEW-19).
     await expect(model3D(page).getByRole("button")).toHaveCount(2);
@@ -218,8 +210,8 @@ test.describe("vehicle health view", () => {
     await expect(systemHotspot(page, "Wheels and brakes")).toBeVisible();
 
     await openOwnVehicle(page, "TWN-ORG");
-    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb", { timeout: MODEL_TIMEOUT });
     await expect(model3D(page)).toHaveAttribute("data-shell", "suv-tucson");
     await expect(model3D(page).getByRole("button")).toHaveCount(2);
   });
@@ -239,13 +231,15 @@ test.describe("vehicle health view", () => {
     const id = await ownVehicleId(page.context().request, "TWN-GRN");
     await page.goto(`/vehicles/${id}`, { waitUntil: "domcontentloaded" });
     await expect(model3D(page).getByRole("status")).toHaveText("Loading 3D model...");
+    await expect(model3D(page), "the stage is busy while the files load").toHaveAttribute("aria-busy", "true");
     await expect(partsList(page).getByRole("listitem")).toHaveCount(8);
     await partsList(page).getByRole("button", { name: "Tires", exact: true }).click();
     await expect(detailPanel(page).getByRole("heading", { name: "Tires" })).toBeVisible();
 
     release();
-    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
     await expect(model3D(page).getByRole("status")).toHaveCount(0);
+    await expect(model3D(page), "the stage is no longer busy once the model is ready").toHaveAttribute("aria-busy", "false");
   });
 
   test("VIEW-13 and ASSET-15 when every model file fails to load the primitive model is shown and the page has no errors", async ({ page }) => {
@@ -254,10 +248,11 @@ test.describe("vehicle health view", () => {
 
     await openOwnVehicle(page, "TWN-GRN");
 
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive", { timeout: MODEL_TIMEOUT });
     await expect(model3D(page).locator("canvas")).toBeVisible();
     await expect(partsList(page).getByRole("listitem")).toHaveCount(8);
     await expect(model3D(page).getByRole("status")).toHaveCount(0);
+    await expect(model3D(page)).toHaveAttribute("aria-busy", "false");
     expect(problems, "no page errors and no console errors besides the aborted request").toEqual([]);
   });
 
@@ -265,7 +260,7 @@ test.describe("vehicle health view", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/models/*.glb", (route) => route.abort());
     await openOwnVehicle(page, "TWN-GRN");
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive", { timeout: MODEL_TIMEOUT });
 
     await expect(model3D(page).getByRole("button")).toHaveCount(8);
     for (const part of MAINTENANCE_CATALOG) {
@@ -281,8 +276,8 @@ test.describe("vehicle health view", () => {
 
     await openOwnVehicle(page, "TWN-GRN");
 
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive");
-    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "primitive", { timeout: MODEL_TIMEOUT });
+    await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
     await expect(model3D(page).getByRole("button")).toHaveCount(8);
     expect(problems, "no page errors and no console errors besides the aborted request").toEqual([]);
   });
@@ -292,7 +287,7 @@ test.describe("vehicle health view", () => {
     page.on("request", (request) => urls.push(request.url()));
 
     await openOwnVehicle(page, "TWN-GRN");
-    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb");
+    await expect(model3D(page)).toHaveAttribute("data-model-source", "glb", { timeout: MODEL_TIMEOUT });
     await page.waitForLoadState("networkidle");
 
     const requested = urls.filter((url) => !/^(data|blob):/.test(url));
@@ -319,7 +314,7 @@ test.describe("vehicle health view", () => {
     await expect(page.locator("[data-model-source]")).toHaveCount(0);
   });
 
-  test("VIEW-06 without WebGL a 2D diagram with 8 colored zones is shown and the page has no errors", async ({ page }) => {
+  test("VIEW-06 and ASSET-17 without WebGL a 2D diagram with 8 colored zones is shown, no model file is requested and the page has no errors", async ({ page }) => {
     const problems = collectProblems(page);
     const glbRequests: string[] = [];
     page.on("request", (request) => {
@@ -356,17 +351,12 @@ test.describe("vehicle health view", () => {
       if (source === "primitive") await primitiveModel(page);
       await openOwnVehicle(page, plate);
       await expect(model3D(page).locator("canvas")).toBeVisible();
-      await expect(model3D(page)).toHaveAttribute("data-model-ready", "true");
+      await expect(model3D(page)).toHaveAttribute("data-model-ready", "true", { timeout: MODEL_TIMEOUT });
 
       const tires = rotationProbe(page, plate, source);
       await expect(tires).toBeAttached();
-      // Let the first frames and the controls' damping settle, then watch for a second.
-      await page.waitForTimeout(1500);
-      const first = await position(tires);
-      for (let sample = 0; sample < 4; sample++) {
-        await page.waitForTimeout(300);
-        expect(await position(tires), `sample ${sample + 1}`).toBe(first);
-      }
+      // Let the first frames and the controls' damping settle, then watch it stay put.
+      await expectStillOverTime(tires, "with reduced motion the model does not turn");
     });
   }
 });
