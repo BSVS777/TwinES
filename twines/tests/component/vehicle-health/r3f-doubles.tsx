@@ -14,6 +14,7 @@ export interface RigProps {
   autoRotate: boolean;
   focus: FocusState;
   focusBox: Bounds | null;
+  frameBox: Bounds | null;
   reducedMotion: boolean;
   onTransitionEnd: (phase: "focusing" | "exiting", systemId: string) => void;
 }

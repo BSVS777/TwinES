@@ -23,6 +23,7 @@ import { GlbVehicle } from "./three/GlbVehicle";
 import { Hotspots, SystemHotspots, type HotspotSpec, type SystemHotspotSpec } from "./three/Hotspots";
 import { ModelErrorBoundary } from "./three/ModelErrorBoundary";
 import { SceneLighting } from "./three/SceneLighting";
+import { measureShellBox } from "./three/shell-box";
 import { useVehicleAssets } from "./three/useVehicleAssets";
 import styles from "./Vehicle3D.module.css";
 
@@ -120,6 +121,9 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
   useEscapeToExit(activeId !== null, close);
   const autoRotate = autoRotateEnabled({ state: focus, selectedPartId, reducedMotion });
   const focusBox = glb?.layout.systems.find((system) => system.id === activeId)?.focusBox ?? null;
+  // The overview keeps this whole box in the stage; the camera uses its default box until the shell is loaded and measured.
+  // Measuring is a few box transforms per mesh (the geometry boxes are cached), so it is not memoized.
+  const frameBox = glb ? measureShellBox(glb.gltfs[glb.shell.file]?.scene) : null;
 
   // The buttons are appended to this element for as long as the model lives. Without a fixed
   // target, drei re-targets each button once the canvas finishes connecting its events, and the
@@ -189,7 +193,7 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
               )}
             </>
           )}
-          <CameraRig autoRotate={autoRotate} focus={focus} focusBox={focusBox} reducedMotion={reducedMotion} onTransitionEnd={arrive} />
+          <CameraRig autoRotate={autoRotate} focus={focus} focusBox={focusBox} frameBox={frameBox} reducedMotion={reducedMotion} onTransitionEnd={arrive} />
         </Canvas>
       )}
       {activeId !== null && <BackControl onClick={close} />}

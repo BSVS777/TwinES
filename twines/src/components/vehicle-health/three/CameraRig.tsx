@@ -33,6 +33,8 @@ interface CameraRigProps {
   focus?: FocusState;
   /** The box that frames the system being entered. */
   focusBox?: Bounds | null;
+  /** The box of the whole vehicle, which the overview keeps inside the stage; the default box until a model is measured. */
+  frameBox?: Bounds | null;
   /** Moves complete in one step, and one in flight is finished at once when this turns on. */
   reducedMotion?: boolean;
   /** Called when the camera comes to rest after entering or leaving, tagged so a late call from an interrupted move is harmless. */
@@ -51,12 +53,12 @@ function flyTo(controls: CameraControlsImpl, box: Bounds, enableTransition: bool
  * auto-rotate, so the azimuth is advanced every frame by the elapsed time, and never while the user
  * is dragging, so the model does not fight the pointer. It also flies into a system and back out.
  */
-export function CameraRig({ autoRotate, focus = IDLE, focusBox = null, reducedMotion = false, onTransitionEnd = NO_OP }: CameraRigProps) {
+export function CameraRig({ autoRotate, focus = IDLE, focusBox = null, frameBox = null, reducedMotion = false, onTransitionEnd = NO_OP }: CameraRigProps) {
   const controls = useRef<CameraControlsImpl>(null);
   const dragging = useRef(false);
   const placed = useRef(false);
   const touched = useRef(false);
-  const distance = useThree((state) => overviewDistance(state.size.width / state.size.height));
+  const distance = useThree((state) => overviewDistance(state.size.width / state.size.height, frameBox ?? undefined));
   const phase = focus.phase;
   const systemId = focus.phase === "idle" ? null : focus.systemId;
 

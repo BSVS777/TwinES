@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { BoxGeometry, Group, Mesh } from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
@@ -607,6 +608,34 @@ describe("Vehicle3D hands the model what it needs to fade, hit-test and highligh
     act(() => (modelProps().onSelect as (partId: PartId) => void)("tires"));
 
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("tires");
+  });
+});
+
+describe("Vehicle3D overview framing", () => {
+  /** A model whose scene is a real box, so the container can measure it. */
+  function glbWithScene(size: [number, number, number], y: number) {
+    const scene = new Group();
+    scene.add(new Mesh(new BoxGeometry(...size)).translateY(y));
+    return { status: "ready", gltfs: Object.fromEntries(URLS.map((url) => [url, url === URLS[0] ? ({ scene } as unknown as GLTF) : ({} as GLTF)])) } as const;
+  }
+
+  it("VIEW-45 hands the camera the measured box of the loaded shell, down to the ground", () => {
+    vi.mocked(useVehicleAssets).mockReturnValue(glbWithScene([5, 1, 2], 1));
+
+    renderModel();
+
+    expect(rigProps().frameBox).toEqual({ min: [-2.5, 0, -1], max: [2.5, 1.5, 1] });
+  });
+
+  it("VIEW-45 hands the camera no box while the model is still loading or when it cannot be measured", () => {
+    vi.mocked(useVehicleAssets).mockReturnValue({ status: "loading" });
+    const { unmount } = renderModel();
+    expect(rigProps().frameBox).toBeNull();
+    unmount();
+
+    vi.mocked(useVehicleAssets).mockReturnValue(ready);
+    renderModel();
+    expect(rigProps().frameBox).toBeNull();
   });
 });
 
