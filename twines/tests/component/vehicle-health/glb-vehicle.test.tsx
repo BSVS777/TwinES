@@ -362,7 +362,7 @@ describe("GlbVehicle drill-down", () => {
       expect(shellMaterial(built(), "paint").depthWrite).toBe(false);
     });
 
-    it("VIEW-46 fades the shell to the dark theme's stronger ghost opacity, so it stays legible on the dark stage", () => {
+    it("16.11 fades the shell to the dark theme's stronger ghost opacity, so it stays legible on the dark stage", () => {
       const { built, update } = setup({ focus: engineFocused, theme: "dark" });
 
       settle();

@@ -103,7 +103,7 @@ describe("CameraRig", () => {
     expect(rig.setLookAt).toHaveBeenCalledExactlyOnceWith(x, y, z, 0, 0.9, 0, false);
   });
 
-  it("VIEW-45 refits the distance when the model's box arrives after the camera was placed, before the user touches it", () => {
+  it("16.12 refits the distance when the model's box arrives after the camera was placed, before the user touches it", () => {
     const box: Bounds = { min: [-2.2, 0, -0.9], max: [2.2, 1.4, 0.9] };
     const { rerender } = render(<CameraRig autoRotate />);
     rig.setLookAt.mockClear();
@@ -114,7 +114,7 @@ describe("CameraRig", () => {
     expect(rig.dollyTo).toHaveBeenCalledExactlyOnceWith(overviewDistance(800 / 500, box), false);
   });
 
-  it("VIEW-45 leaves a camera the user has moved alone when the model's box arrives", () => {
+  it("16.12 leaves a camera the user has moved alone when the model's box arrives", () => {
     const { rerender } = render(<CameraRig autoRotate />);
     act(() => callback("onControlStart")());
     act(() => callback("onControlEnd")());

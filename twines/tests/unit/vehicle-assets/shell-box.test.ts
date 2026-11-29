@@ -9,7 +9,7 @@ function mesh(size: [number, number, number], position: [number, number, number]
 }
 
 describe("measureShellBox", () => {
-  it("VIEW-45 is the box around every mesh of the model, placed by its nodes", () => {
+  it("16.12 is the box around every mesh of the model, placed by its nodes", () => {
     const model = new Group();
     model.add(mesh([4, 1, 2], [0.5, 0.75, 0]), mesh([1, 1, 1], [-2, 1.5, 0.5]));
     model.scale.set(1, 1, 1);
@@ -20,14 +20,14 @@ describe("measureShellBox", () => {
     expect(box?.max).toEqual([2.5, 2, 1]);
   });
 
-  it("VIEW-45 reaches down to the ground, because the wheels the assemblies add stand on it", () => {
+  it("16.12 reaches down to the ground, because the wheels the assemblies add stand on it", () => {
     const model = new Group();
     model.add(mesh([4, 1, 2], [0, 1, 0]));
 
     expect(measureShellBox(model)?.min[1]).toBe(0);
   });
 
-  it("VIEW-45 keeps the model's own scale and rotation (a quantized GLB carries its scale on a node)", () => {
+  it("16.12 keeps the model's own scale and rotation (a quantized GLB carries its scale on a node)", () => {
     const model = new Group();
     const inner = new Group();
     inner.scale.set(2, 2, 2);
@@ -44,7 +44,7 @@ describe("measureShellBox", () => {
     ["nothing", undefined],
     ["an empty group", new Group()],
     ["something that is not a model", {} as never],
-  ])("VIEW-45 is null for %s, so the camera keeps the default box", (_name, model) => {
+  ])("16.12 is null for %s, so the camera keeps the default box", (_name, model) => {
     expect(measureShellBox(model)).toBeNull();
   });
 });

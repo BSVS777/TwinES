@@ -45,13 +45,13 @@ describe("SceneLighting", () => {
     expect(Number(environment.getAttribute("data-resolution"))).toBeLessThanOrEqual(256);
   });
 
-  it.each(["light", "dark"] as const)("THEME-31 lights the %s scene with that theme's environment intensity", (theme) => {
+  it.each(["light", "dark"] as const)("16.9 lights the %s scene with that theme's environment intensity", (theme) => {
     render(<SceneLighting theme={theme} ready />);
 
     expect(Number(screen.getByTestId("environment").getAttribute("data-intensity"))).toBe(SCENE_LOOK[theme].environmentIntensity);
   });
 
-  it("THEME-31 relights the scene when the theme changes, without rebuilding the contact shadow", () => {
+  it("16.9 relights the scene when the theme changes, without rebuilding the contact shadow", () => {
     const { rerender } = render(<SceneLighting theme="light" ready />);
     const shadow = screen.getByTestId("contact-shadows");
 
@@ -61,7 +61,7 @@ describe("SceneLighting", () => {
     expect(screen.getByTestId("contact-shadows")).toBe(shadow);
   });
 
-  it("THEME-31 gives the key light the theme's intensity", () => {
+  it("16.9 gives the key light the theme's intensity", () => {
     const { container, rerender } = render(<SceneLighting theme="light" ready />);
     const key = () => Number(container.querySelector("directionallight")?.getAttribute("intensity"));
     expect(key()).toBe(SCENE_LOOK.light.keyLightIntensity);

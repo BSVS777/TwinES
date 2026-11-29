@@ -619,7 +619,7 @@ describe("Vehicle3D overview framing", () => {
     return { status: "ready", gltfs: Object.fromEntries(URLS.map((url) => [url, url === URLS[0] ? ({ scene } as unknown as GLTF) : ({} as GLTF)])) } as const;
   }
 
-  it("VIEW-45 hands the camera the measured box of the loaded shell, down to the ground", () => {
+  it("16.12 hands the camera the measured box of the loaded shell, down to the ground", () => {
     vi.mocked(useVehicleAssets).mockReturnValue(glbWithScene([5, 1, 2], 1));
 
     renderModel();
@@ -627,7 +627,7 @@ describe("Vehicle3D overview framing", () => {
     expect(rigProps().frameBox).toEqual({ min: [-2.5, 0, -1], max: [2.5, 1.5, 1] });
   });
 
-  it("VIEW-45 hands the camera no box while the model is still loading or when it cannot be measured", () => {
+  it("16.12 hands the camera no box while the model is still loading or when it cannot be measured", () => {
     vi.mocked(useVehicleAssets).mockReturnValue({ status: "loading" });
     const { unmount } = renderModel();
     expect(rigProps().frameBox).toBeNull();

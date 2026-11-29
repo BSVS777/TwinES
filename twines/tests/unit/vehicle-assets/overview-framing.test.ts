@@ -77,7 +77,7 @@ describe("overview framing of the real shells", () => {
     expect(boxes.size).toBe(8);
   });
 
-  it.each(STAGES)("VIEW-45 keeps the whole pickup-hilux, the largest shell, inside %s with a margin at every angle", (_name, aspect) => {
+  it.each(STAGES)("16.12 keeps the whole pickup-hilux, the largest shell, inside %s with a margin at every angle", (_name, aspect) => {
     const box = boxes.get("pickup-hilux") as Bounds;
     const distance = overviewDistance(aspect, box);
 
@@ -86,7 +86,7 @@ describe("overview framing of the real shells", () => {
     expect(OVERVIEW_MARGIN).toBeLessThanOrEqual(0.95);
   });
 
-  it.each(STAGES)("VIEW-45 keeps every one of the eight shells inside %s with a margin at every angle", (_name, aspect) => {
+  it.each(STAGES)("16.12 keeps every one of the eight shells inside %s with a margin at every angle", (_name, aspect) => {
     for (const shell of MANIFEST.shells) {
       const box = boxes.get(shell.id) as Bounds;
       const distance = overviewDistance(aspect, box);
@@ -95,7 +95,7 @@ describe("overview framing of the real shells", () => {
     }
   });
 
-  it("VIEW-45 stands a smaller car closer than a larger one, so each fills its share of the stage", () => {
+  it("16.12 stands a smaller car closer than a larger one, so each fills its share of the stage", () => {
     const fit = overviewDistance(1.6, boxes.get("hatchback-fit") as Bounds);
     const hilux = overviewDistance(1.6, boxes.get("pickup-hilux") as Bounds);
 
@@ -103,14 +103,14 @@ describe("overview framing of the real shells", () => {
     expect(fit).toBeGreaterThanOrEqual(MIN_DISTANCE);
   });
 
-  it("VIEW-45 does not leave the car small: the largest shell still reaches most of the stage at its widest turn", () => {
+  it("16.12 does not leave the car small: the largest shell still reaches most of the stage at its widest turn", () => {
     const box = boxes.get("pickup-hilux") as Bounds;
     const distance = overviewDistance(1.6, box);
 
     expect(worstReach(box, distance, 1.6)).toBeGreaterThan(OVERVIEW_MARGIN - 0.02);
   });
 
-  it("VIEW-45 the default box, used before a model is measured and for the primitive model, holds every shell", () => {
+  it("16.12 the default box, used before a model is measured and for the primitive model, holds every shell", () => {
     for (const shell of MANIFEST.shells) {
       const box = boxes.get(shell.id) as Bounds;
       for (let axis = 0; axis < 3; axis += 1) {
