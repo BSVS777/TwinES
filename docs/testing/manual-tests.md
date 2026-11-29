@@ -90,6 +90,25 @@ Needs Blender 5.2.x, so it is a manual check and not part of `npm test`. From `t
 2. `npm run assets:optimize` (rewrites `public/models/*.glb`), then `npm run assets:check`. Expected: `10 files checked, no violations`.
 3. `git status`: only the GLBs of the shells whose preset or generator changed show as modified; an unchanged shell comes back byte for byte the same.
 
+<a id="m-11"></a>
+### M-11 The theme looks right on every page (THEME-05, THEME-06, THEME-07, THEME-08)
+
+The tests prove that the tokens resolve, that the contrast ratios hold and that the scene reads the same values; this check is the human look.
+
+1. In the header theme control choose Light, then Dark, then System (with the operating system set to each in turn). Visit the sign-in and sign-up pages, the vehicle list, a registration form, the technician page and the health page of `TWN-GRN`.
+2. Expected in both themes: text is readable on every surface, nothing keeps a light panel on a dark page or the other way round, the status swatches (green, yellow, orange, red) are visible on their surfaces and always sit beside their status text, focus rings are visible on buttons, links, inputs and the viewer controls, and the 3D stage background matches the page.
+3. Open the health page with the 2D fallback (see M-6) in both themes: the eight zones keep their status colors.
+4. Reload with a manual choice stored: the page must not flash the other theme.
+
+<a id="m-12"></a>
+### M-12 The shells read well in both themes and fit the stage (task 16.9, 16.11, 16.12)
+
+1. Open each of the six seeded vehicles (see M-9 for the owners) in a window of about 1280 by 900, in Light and in Dark, with motion allowed so the model turns.
+2. Overview, whole turn: the whole vehicle stays inside the stage at every angle, with a margin on every side (no headlamp, bumper or tail touching the edge), for the hatchbacks, the sedans, the SUV and above all the pickup, which is the longest. The system pills may sit over the body.
+3. Paint: in Dark the paint keeps its blue-gray color and the shape reads from the shading; it is not a flat pale gray against the dark stage. Windshield and side glass read as dark tinted glass in both themes.
+4. Focused system: click Engine bay, then Wheels and brakes. The faded shell must stay readable as a ghost in both themes (its outline and wheel arches visible against the stage), the system parts must stay clear in front of it, and the ghost must still not take clicks (M-7).
+5. Record the vehicle, the theme and the result of each check.
+
 ## Usability observations
 
 Observed while building and testing the MVP; none is a defect against the specifications.
