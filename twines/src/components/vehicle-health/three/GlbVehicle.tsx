@@ -5,7 +5,7 @@ import { createPortal, useFrame } from "@react-three/fiber";
 import { Outlines } from "@react-three/drei";
 import type { Object3D } from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { SCENE_TOKENS, type ResolvedTheme } from "@/components/brand/theme/scene-tokens";
+import { SCENE_LOOK, SCENE_TOKENS, type ResolvedTheme } from "@/components/brand/theme/scene-tokens";
 import type { PartId } from "@/domain/part-health/catalog";
 import type { SceneLayout } from "../assets/scene-layout";
 import type { ShellAsset, VehicleAssetManifest } from "../assets/types";
@@ -59,7 +59,7 @@ export function GlbVehicle({ manifest, shell, gltfs, layout, focus, parts, selec
   const activeId = activeSystemId(focus);
   const interactive = useMemo(() => interactivePartIds(layout, activeId), [layout, activeId]);
   const shellInteractive = shellIsInteractive(focus);
-  const target = shellOpacityTarget(focus);
+  const target = shellOpacityTarget(focus, SCENE_LOOK[theme].ghostOpacity);
 
   useFrame((_, delta) => {
     const next = stepOpacity(opacity.current, target, delta, reducedMotion);

@@ -1,19 +1,20 @@
 import type { ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SCENE_TOKENS } from "@/components/brand/theme/scene-tokens";
+import { SCENE_LOOK, SCENE_TOKENS } from "@/components/brand/theme/scene-tokens";
 import { SceneLighting } from "@/components/vehicle-health/three/SceneLighting";
 
 // drei and the lights are replaced by attribute doubles; jsdom has no GPU. Every prop that decides
 // whether the scene is lit locally and without a network is recorded on a data attribute.
 vi.mock("@react-three/drei", () => ({
-  Environment: (props: { children?: ReactNode; preset?: string; files?: string; path?: string; resolution?: number }) => (
+  Environment: (props: { children?: ReactNode; preset?: string; files?: string; path?: string; resolution?: number; environmentIntensity?: number }) => (
     <div
       data-testid="environment"
       data-preset={props.preset ?? "none"}
       data-files={props.files ?? "none"}
       data-path={props.path ?? "none"}
       data-resolution={props.resolution}
+      data-intensity={props.environmentIntensity}
     >
       {props.children}
     </div>
@@ -42,6 +43,32 @@ describe("SceneLighting", () => {
     expect(environment).toHaveAttribute("data-path", "none");
     expect(screen.getAllByTestId("lightformer").length).toBeGreaterThanOrEqual(3);
     expect(Number(environment.getAttribute("data-resolution"))).toBeLessThanOrEqual(256);
+  });
+
+  it.each(["light", "dark"] as const)("THEME-31 lights the %s scene with that theme's environment intensity", (theme) => {
+    render(<SceneLighting theme={theme} ready />);
+
+    expect(Number(screen.getByTestId("environment").getAttribute("data-intensity"))).toBe(SCENE_LOOK[theme].environmentIntensity);
+  });
+
+  it("THEME-31 relights the scene when the theme changes, without rebuilding the contact shadow", () => {
+    const { rerender } = render(<SceneLighting theme="light" ready />);
+    const shadow = screen.getByTestId("contact-shadows");
+
+    rerender(<SceneLighting theme="dark" ready />);
+
+    expect(Number(screen.getByTestId("environment").getAttribute("data-intensity"))).toBe(SCENE_LOOK.dark.environmentIntensity);
+    expect(screen.getByTestId("contact-shadows")).toBe(shadow);
+  });
+
+  it("THEME-31 gives the key light the theme's intensity", () => {
+    const { container, rerender } = render(<SceneLighting theme="light" ready />);
+    const key = () => Number(container.querySelector("directionallight")?.getAttribute("intensity"));
+    expect(key()).toBe(SCENE_LOOK.light.keyLightIntensity);
+
+    rerender(<SceneLighting theme="dark" ready />);
+
+    expect(key()).toBe(SCENE_LOOK.dark.keyLightIntensity);
   });
 
   it("renders the contact shadow once and takes its color from the theme tokens", () => {

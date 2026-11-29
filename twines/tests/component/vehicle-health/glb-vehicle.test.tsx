@@ -3,7 +3,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, type Material, type Object3D } from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SCENE_TOKENS } from "@/components/brand/theme/scene-tokens";
+import { SCENE_LOOK, SCENE_TOKENS } from "@/components/brand/theme/scene-tokens";
 import { MANIFEST } from "@/components/vehicle-health/assets/manifest";
 import { buildSceneLayout } from "@/components/vehicle-health/assets/scene-layout";
 import type { ShellAsset } from "@/components/vehicle-health/assets/types";
@@ -360,6 +360,39 @@ describe("GlbVehicle drill-down", () => {
       expect(shellMaterial(built(), "glass").opacity).toBeCloseTo(0.4 * GHOST_OPACITY, 12);
       expect(shellMaterial(built(), "paint").transparent).toBe(true);
       expect(shellMaterial(built(), "paint").depthWrite).toBe(false);
+    });
+
+    it("VIEW-46 fades the shell to the dark theme's stronger ghost opacity, so it stays legible on the dark stage", () => {
+      const { built, update } = setup({ focus: engineFocused, theme: "dark" });
+
+      settle();
+
+      expect(shellMaterial(built(), "paint").opacity).toBeCloseTo(SCENE_LOOK.dark.ghostOpacity, 12);
+      expect(shellMaterial(built(), "glass").opacity).toBeCloseTo(0.4 * SCENE_LOOK.dark.ghostOpacity, 12);
+      expect(shellMaterial(built(), "paint").transparent).toBe(true);
+      expect(shellMaterial(built(), "paint").depthWrite).toBe(false);
+
+      update({ theme: "light" });
+      settle();
+
+      expect(shellMaterial(built(), "paint").opacity).toBeCloseTo(SCENE_LOOK.light.ghostOpacity, 12);
+    });
+
+    it("VIEW-22 keeps the faded shell from taking a click in the dark theme as well", () => {
+      const { built, update } = setup({ theme: "dark" });
+      const unhittable = () => {
+        let all = true;
+        built().shell.traverse((node) => {
+          const mesh = node as Mesh;
+          if (mesh.isMesh && mesh.raycast === Mesh.prototype.raycast) all = false;
+        });
+        return all;
+      };
+      expect(unhittable()).toBe(false);
+
+      update({ focus: engineFocused });
+
+      expect(unhittable()).toBe(true);
     });
 
     it("VIEW-24 brings the shell back to opaque when the view leaves the system", () => {

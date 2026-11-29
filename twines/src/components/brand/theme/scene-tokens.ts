@@ -45,6 +45,27 @@ export const SCENE_TOKENS: Record<ResolvedTheme, SceneTokens> = {
   },
 };
 
+/**
+ * The numbers of the scene that differ by theme. Unlike SCENE_TOKENS these are not colors, have no CSS
+ * counterpart and are not mirrored: only the scene reads them.
+ *
+ * - `ghostOpacity`: how opaque the shell stays while a system is focused. Pale paint at 12% over the dark
+ *   stage nearly vanishes, so the dark theme keeps more of it as context. The parts behind it stay at
+ *   least 70% visible in both, and the faded shell never takes a click.
+ * - `environmentIntensity` and `keyLightIntensity`: how strongly the scene is lit. The dark stage gets a
+ *   dimmer light so the paint keeps its color instead of washing out to pale gray.
+ */
+export type SceneLook = {
+  ghostOpacity: number;
+  environmentIntensity: number;
+  keyLightIntensity: number;
+};
+
+export const SCENE_LOOK: Record<ResolvedTheme, SceneLook> = {
+  light: { ghostOpacity: 0.12, environmentIntensity: 1, keyLightIntensity: 1.4 },
+  dark: { ghostOpacity: 0.28, environmentIntensity: 0.65, keyLightIntensity: 1.0 },
+};
+
 /** The CSS token each mirrored entry reads from. */
 export const SCENE_TOKEN_SOURCES: Record<keyof SceneTokens, `--scene-${string}`> = {
   ground: "--scene-ground",

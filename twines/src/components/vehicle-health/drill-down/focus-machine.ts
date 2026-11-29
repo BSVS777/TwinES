@@ -44,9 +44,12 @@ export function showsSystemHotspots(state: FocusState): boolean {
   return state.phase === "idle" || state.phase === "exiting";
 }
 
-/** The shell fades to the ghost opacity while a system is focused and comes back to opaque otherwise. */
-export function shellOpacityTarget(state: FocusState): number {
-  return activeSystemId(state) === null ? 1 : GHOST_OPACITY;
+/**
+ * The shell fades to the ghost opacity while a system is focused and comes back to opaque otherwise. The
+ * ghost opacity is the theme's (see SCENE_LOOK); without one it is the original 0.12.
+ */
+export function shellOpacityTarget(state: FocusState, ghostOpacity: number = GHOST_OPACITY): number {
+  return activeSystemId(state) === null ? 1 : ghostOpacity;
 }
 
 /** The model turns only in the overview, with nothing selected and motion allowed. */

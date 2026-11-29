@@ -1,7 +1,7 @@
 "use client";
 
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
-import { SCENE_TOKENS, type ResolvedTheme } from "@/components/brand/theme/scene-tokens";
+import { SCENE_LOOK, SCENE_TOKENS, type ResolvedTheme } from "@/components/brand/theme/scene-tokens";
 
 interface SceneLightingProps {
   /** Which token set colors the ground and the shadow. */
@@ -21,15 +21,16 @@ const GROUND_Y = -0.004;
  */
 export function SceneLighting({ theme, ready }: SceneLightingProps) {
   const colors = SCENE_TOKENS[theme];
+  const look = SCENE_LOOK[theme];
   return (
     <>
-      <Environment resolution={256}>
+      <Environment resolution={256} environmentIntensity={look.environmentIntensity}>
         <Lightformer form="rect" intensity={2.4} position={[0, 5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[10, 6, 1]} />
         <Lightformer form="rect" intensity={1.2} position={[-5, 1.5, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 2.5, 1]} />
         <Lightformer form="rect" intensity={1.2} position={[5, 1.5, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 2.5, 1]} />
         <Lightformer form="rect" intensity={0.8} position={[0, 1.5, -6]} scale={[10, 2.5, 1]} />
       </Environment>
-      <directionalLight position={[5, 8, 4]} intensity={1.4} />
+      <directionalLight position={[5, 8, 4]} intensity={look.keyLightIntensity} />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]}>
         <circleGeometry args={[4.5, 48]} />
