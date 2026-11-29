@@ -10,7 +10,7 @@ import { buildSceneLayout, type SceneLayout } from "./assets/scene-layout";
 import type { ShellAsset, SystemId, VehicleAssetManifest } from "./assets/types";
 import { BackControl } from "./drill-down/BackControl";
 import { IDLE, activeSystemId, autoRotateEnabled, focusReducer, showsSystemHotspots } from "./drill-down/focus-machine";
-import { systemAttention, systemContainingPart } from "./drill-down/system-status";
+import { focusAnnouncement, systemAttention, systemContainingPart } from "./drill-down/system-status";
 import { useEscapeToExit } from "./drill-down/useEscapeToExit";
 import { getBodyModel } from "./models";
 import type { PartRow } from "./part-rows";
@@ -100,9 +100,15 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
   const [focus, dispatch] = useReducer(focusReducer, IDLE);
   const modelId = glb?.shell.id ?? null;
   const [focusModelId, setFocusModelId] = useState(modelId);
+  // What a screen reader hears about the drill-down; it keeps its last message until the next system opens.
+  const [announcement, setAnnouncement] = useState("");
+  const announced = focusAnnouncement(focus, glb?.layout.systems.find((system) => focus.phase !== "idle" && system.id === focus.systemId) ?? null);
   if (focusModelId !== modelId) {
     setFocusModelId(modelId);
+    setAnnouncement("");
     dispatch({ type: "reset" });
+  } else if (announced !== null && announced !== announcement) {
+    setAnnouncement(announced);
   }
   const activeId = activeSystemId(focus);
   const close = useCallback(() => dispatch({ type: "close" }), []);
@@ -146,6 +152,7 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
       data-shell={resolved?.shell.id ?? ""}
       data-model-ready={String(source !== "loading")}
       data-focus-phase={focus.phase}
+      aria-busy={loading}
     >
       {portal && (
         <Canvas camera={CAMERA} dpr={[1, 2]}>
@@ -186,6 +193,9 @@ export function Vehicle3D({ bodyType, make, model, parts, selectedPartId, onSele
         </Canvas>
       )}
       {activeId !== null && <BackControl onClick={close} />}
+      <p className={styles.visuallyHidden} aria-live="polite">
+        {announcement}
+      </p>
       {loading && (
         <p className={styles.loadingOverlay} role="status">
           Loading 3D model...

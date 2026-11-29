@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  focusAnnouncement,
   systemAttention,
   systemContainingPart,
   systemHotspotLabel,
@@ -103,6 +104,36 @@ describe("systemHotspotLabel", () => {
   it("VIEW-40 carries the attention status and the selected part together", () => {
     expect(systemHotspotLabel({ label: "Engine bay", attention: "orange", selectedPartName: "Engine oil" })).toBe(
       "Engine bay, attention: Orange, contains the selected part: Engine oil",
+    );
+  });
+});
+
+describe("focusAnnouncement", () => {
+  const ENGINE = { label: "Engine bay", partIds: ENGINE_PARTS };
+
+  it("VIEW-30 says nothing in the overview, so a screen reader is not interrupted", () => {
+    expect(focusAnnouncement({ phase: "idle" }, null)).toBeNull();
+  });
+
+  it.each(["focusing", "focused"] as const)("VIEW-30 tells a screen reader which system opened, how many parts it offers and how to leave while %s", (phase) => {
+    expect(focusAnnouncement({ phase, systemId: "engine-bay" }, ENGINE)).toBe(
+      "Engine bay opened: 6 parts can be selected. Press Escape or use the Back to overview button to return.",
+    );
+  });
+
+  it("VIEW-30 uses the singular for a system with one part", () => {
+    expect(focusAnnouncement({ phase: "focused", systemId: "x" }, { label: "Brakes", partIds: ["brake-pads"] })).toBe(
+      "Brakes opened: 1 part can be selected. Press Escape or use the Back to overview button to return.",
+    );
+  });
+
+  it("VIEW-30 announces the return to the overview while leaving", () => {
+    expect(focusAnnouncement({ phase: "exiting", systemId: "engine-bay" }, ENGINE)).toBe("Back to the overview.");
+  });
+
+  it("falls back to a neutral wording for a system the layout does not know", () => {
+    expect(focusAnnouncement({ phase: "focused", systemId: "gone" }, null)).toBe(
+      "System opened: its parts can be selected. Press Escape or use the Back to overview button to return.",
     );
   });
 });

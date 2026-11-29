@@ -609,3 +609,81 @@ describe("Vehicle3D hands the model what it needs to fade, hit-test and highligh
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("tires");
   });
 });
+
+describe("Vehicle3D screen-reader announcement", () => {
+  /** The polite live region the container keeps for the drill-down. It has no role of its own, so it never competes with the loading status. */
+  const announcement = () => stage().querySelector('[aria-live="polite"]');
+
+  it("VIEW-30 is silent in the overview", () => {
+    renderModel();
+
+    expect(announcement()).toBeInTheDocument();
+    expect(announcement()).toBeEmptyDOMElement();
+    expect(announcement()).not.toHaveAttribute("role");
+  });
+
+  it("VIEW-30 tells a screen reader which system opened, how many parts it offers and how to leave", () => {
+    renderModel();
+
+    fireEvent.click(systemButton(/^Engine bay/));
+
+    expect(announcement()).toHaveTextContent(
+      "Engine bay opened: 6 parts can be selected. Press Escape or use the Back to overview button to return.",
+    );
+  });
+
+  it("VIEW-30 names the wheels with its own part count", () => {
+    renderModel();
+
+    fireEvent.click(systemButton(/^Wheels and brakes/));
+
+    expect(announcement()).toHaveTextContent("Wheels and brakes opened: 2 parts can be selected.");
+  });
+
+  it("VIEW-30 announces the return to the overview and keeps saying so until the next system opens", () => {
+    renderModel();
+    enterEngineBay();
+
+    escape();
+    expect(announcement()).toHaveTextContent("Back to the overview.");
+    arrive("exiting", "engine-bay");
+
+    expect(phase()).toBe("idle");
+    expect(announcement()).toHaveTextContent("Back to the overview.");
+  });
+
+  it("VIEW-30 starts silent again when the model changes under an open system", () => {
+    const { rerender, element } = renderModel();
+    enterEngineBay();
+    expect(announcement()).not.toBeEmptyDOMElement();
+
+    vi.mocked(useVehicleAssets).mockReturnValue({ status: "error" });
+    rerender(element(null));
+
+    expect(phase()).toBe("idle");
+    expect(announcement()).toBeEmptyDOMElement();
+  });
+});
+
+describe("Vehicle3D hotspot names in every state", () => {
+  const STATUS_WORDS = /Green|Yellow|Orange|Red/;
+
+  it("VIEW-42 gives every hotspot a name with its status text, in the overview, in a system and on the primitive model", () => {
+    const names = () => within(stage()).getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent ?? "");
+    const view = renderModel({ parts: rowsWith({ "engine-oil": "red", battery: "yellow" }) });
+
+    // overview: a system hotspot names its attention state, a loose part its own status
+    expect(names().every((name) => name.length > 0)).toBe(true);
+    expect(names()).toEqual(["Engine bay, attention: Red", "Wheels and brakes"]);
+
+    fireEvent.click(systemButton(/^Engine bay/));
+    arrive("focusing", "engine-bay");
+    for (const name of names().filter((entry) => entry !== "Back to overview")) expect(name).toMatch(STATUS_WORDS);
+    expect(names()).toContain("Engine oil: Red");
+    view.unmount();
+
+    vi.mocked(useVehicleAssets).mockReturnValue({ status: "error" });
+    renderModel();
+    for (const name of names()) expect(name).toMatch(STATUS_WORDS);
+  });
+});

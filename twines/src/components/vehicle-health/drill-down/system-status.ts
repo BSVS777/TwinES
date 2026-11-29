@@ -4,6 +4,7 @@ import { worstStatus } from "@/domain/part-health/status";
 import type { SceneLayout } from "../assets/scene-layout";
 import type { SystemId } from "../assets/types";
 import { STATUS_LABEL, type PartRow } from "../part-rows";
+import type { FocusState } from "./focus-machine";
 
 /**
  * The worst status among a system's parts, or null when they are all green. A system has no status of
@@ -39,4 +40,19 @@ export function systemHotspotLabel({
     ...(selectedPartName === null ? [] : [`contains the selected part: ${selectedPartName}`]),
   ];
   return [label, ...details].join(", ");
+}
+
+/**
+ * What a screen reader is told as the drill-down changes: which system opened, how many parts it offers
+ * and how to leave, then that the overview is back. Null in the overview, so the live region is left as
+ * it is (it keeps the last message until the next system opens). The camera flight is silent otherwise,
+ * because focus moves to the back control and its name alone does not say where the user is.
+ */
+export function focusAnnouncement(state: FocusState, system: { label: string; partIds: readonly PartId[] } | null): string | null {
+  if (state.phase === "idle") return null;
+  if (state.phase === "exiting") return "Back to the overview.";
+  const way = "Press Escape or use the Back to overview button to return.";
+  if (system === null) return `System opened: its parts can be selected. ${way}`;
+  const count = system.partIds.length;
+  return `${system.label} opened: ${count} ${count === 1 ? "part" : "parts"} can be selected. ${way}`;
 }

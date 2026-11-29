@@ -195,6 +195,56 @@ describe("Vehicle3D loading state", () => {
     expect(screen.getByTestId("vehicle-scene")).toBeInTheDocument();
   });
 
+  it("VIEW-44 marks the stage busy while the model loads and idle once it is ready", () => {
+    vi.mocked(useVehicleAssets).mockReturnValue(loading);
+    const { rerender, element } = renderModel();
+    expect(stage()).toHaveAttribute("aria-busy", "true");
+
+    vi.mocked(useVehicleAssets).mockReturnValue(ready);
+    rerender(element(null));
+
+    expect(stage()).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("VIEW-44 clears the busy state when the fallback is shown and never sets it for a vehicle without a shell", () => {
+    vi.mocked(useVehicleAssets).mockReturnValue(loading);
+    const { rerender, element } = renderModel();
+
+    vi.mocked(useVehicleAssets).mockReturnValue(failed);
+    rerender(element(null));
+    expect(stage()).toHaveAttribute("aria-busy", "false");
+
+    vi.mocked(useVehicleAssets).mockReturnValue(loading);
+    cleanup();
+    renderModel({ bodyType: "suv", make: "Hyundai", model: "Tucson", manifest: NO_SHELLS });
+    expect(stage()).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("VIEW-44 marks the stage busy while the model loads and idle once it is ready", () => {
+    vi.mocked(useVehicleAssets).mockReturnValue(loading);
+    const { rerender, element } = renderModel();
+    expect(stage()).toHaveAttribute("aria-busy", "true");
+
+    vi.mocked(useVehicleAssets).mockReturnValue(ready);
+    rerender(element(null));
+
+    expect(stage()).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("VIEW-44 clears the busy state when the fallback is shown and never sets it for a vehicle without a shell", () => {
+    vi.mocked(useVehicleAssets).mockReturnValue(loading);
+    const { rerender, element } = renderModel();
+
+    vi.mocked(useVehicleAssets).mockReturnValue(failed);
+    rerender(element(null));
+    expect(stage()).toHaveAttribute("aria-busy", "false");
+
+    cleanup();
+    vi.mocked(useVehicleAssets).mockReturnValue(loading);
+    renderModel({ bodyType: "suv", make: "Hyundai", model: "Tucson", manifest: NO_SHELLS });
+    expect(stage()).toHaveAttribute("aria-busy", "false");
+  });
+
   it("never announces loading for a vehicle that has no shell to load", () => {
     vi.mocked(useVehicleAssets).mockReturnValue(loading);
 

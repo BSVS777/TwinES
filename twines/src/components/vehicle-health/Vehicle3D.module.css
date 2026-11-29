@@ -70,6 +70,18 @@
   background: var(--status-red);
 }
 
+/* Read by a screen reader and never seen: the polite message about which system is open. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Announced by role="status"; it sits over the empty stage until the model is ready. */
 .loadingOverlay {
   position: absolute;
