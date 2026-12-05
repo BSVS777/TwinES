@@ -37,4 +37,4 @@ Si el E2E falla por un problema del entorno (puerto ocupado), mostrar el reporte
 
 ## Entrega en la plataforma
 
-Subir `TwinES-Grupo-QA.zip` (generado en `docs/qa/deliverables/`): contiene el Plan, el Informe, la evidencia y el código fuente sin `node_modules`, `.env`, bases de datos ni artefactos de compilación.
+Subir `entrega/TwinES-Grupo-QA.zip` (se regenera con `python docs/qa/build/package_submission.py`): contiene el Plan, el Informe, la evidencia y el código fuente sin `node_modules`, `.env`, bases de datos ni artefactos de compilación.

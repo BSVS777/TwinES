@@ -56,3 +56,4 @@ __pycache__/
 # Generator of the course QA documents (the generic build/ rule above would hide it)
 !docs/qa/build/
 docs/qa/build/__pycache__/
+entrega/
