@@ -39,10 +39,10 @@ The app and its automated suites exist, but none of the graded documents do. Del
 
 - [x] T1 Freeze the app: run the full evidence suite, commit the pending root-redirect fix. Route: inline (state + 1 file).
 - [x] T2 Map evidence: test inventory, defect harvest from fix commits, security review, usability heuristics. Route: delegated (4+ files).
-- [ ] T3 Write the Plan de Pruebas (.docx). Route: delegated writer.
-- [ ] T4 Write the Informe de Pruebas with annexes (.docx). Route: delegated writer (same writer as T3).
-- [ ] T5 Render-check both documents, fix layout issues. Route: inline readback.
-- [ ] T6 Build the submission zip and the defense notes. Route: inline.
+- [x] T3 Write the Plan de Pruebas (.docx). Route: delegated writer.
+- [x] T4 Write the Informe de Pruebas with annexes (.docx). Route: delegated writer (same writer as T3).
+- [ ] T5 Render-check both documents, fix layout issues. Route: inline readback. Structural readback done (pandoc outline, widths, 26 defects, 20 cases, 8 images, deterministic parts); visual check in Word pending with the team (no renderer available).
+- [x] T6 Build the submission zip and the defense notes. Route: inline.
 
 ## Acceptance criteria
 
@@ -58,7 +58,10 @@ The app and its automated suites exist, but none of the graded documents do. Del
 
 ## Next step
 
-T3/T4 writer running (python-docx generator `docs/qa/build/build_docs.py`), then T5 render check and T6 zip.
+Team: open both .docx in Word, accept the field update (TOC), review the layout, export PDF if wanted, rebuild the zip, upload it. Optional: run the real-user sessions (SUS) and fill the results table.
 
 - T2 done: source notes 34f58ae (inventory 108 files; 26 defects, 22 closed / 4 open; 12 security findings, 0 high) and usability 11f9871 (34 screenshots, 16 findings: 2 sev-3, 9 sev-2, 5 sev-1; 22 a11y indicators: 15 pass, 2 partial, 5 fail). Spot checks: DEF-03 matches 3cc4cd9 and its test; USA-05 confirmed on 07-vehicle-list-mobile.png.
 - Tooling: no LibreOffice, no npm docx, Word COM automation denied by the permission classifier; documents generated with python-docx, TOC as a field updated on open.
+- T3/T4 done 0fdbc14: Plan (25 tables) and Informe (102 tables, 8 figures, 26 defects, 20 test cases, 4 checklists); evaluation 10 Cumple / 3 No cumple / 3 Pendiente. Parent spot check: generator re-run exit 0, every docx part identical.
+- T6 done: packager committed; entrega/TwinES-Grupo-QA.zip 9.2 MB, 480+ entries, no node_modules/.env/db/.next. Guide: docs/qa/deliverables/Guia-de-defensa.md.
+- Leftover: dev.db holds the usability inspection owner accounts (usability-*@example.test, vehicles UBV-328, UYH-652); `npm run db:seed` keeps accounts, so remove them manually if unwanted.
