@@ -1,14 +1,11 @@
-import Link from "next/link";
-import { APP_NAME } from "@/lib/app-info";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/infrastructure/auth/current-user";
 
-export default function Home() {
-  return (
-    <main style={{ padding: "2rem" }}>
-      <h1>{APP_NAME}</h1>
-      <p>Track the health of your vehicle parts and plan upcoming maintenance.</p>
-      <p>
-        <Link href="/sign-in">Sign in</Link> or <Link href="/sign-up">create an account</Link>.
-      </p>
-    </main>
-  );
+/**
+ * The root has no screen of its own: the styled sign-in page is the entry point, and it links
+ * to sign-up. A signed-in user goes to /vehicles, which forwards technicians to their start page.
+ */
+export default async function Home(): Promise<never> {
+  const user = await getSessionUser();
+  redirect(user ? "/vehicles" : "/sign-in");
 }
