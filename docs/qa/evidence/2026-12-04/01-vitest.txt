@@ -1,0 +1,297 @@
+
+ RUN  v5.1.1 C:/Users/uyv31/Downloads/Proyecto PS/twines
+      Coverage enabled with v8
+
+ ✓ |component| tests/component/brand/logo.test.tsx (18 tests) 156ms
+ ✓ |component| tests/component/brand/status-swatch-text.test.tsx (5 tests) 158ms
+ ✓ |component| tests/component/vehicle-health/diagram-2d.test.tsx (6 tests) 162ms
+ ✓ |component| tests/component/pages/role-pages.test.tsx (6 tests) 273ms
+ ✓ |component| tests/component/vehicle-health/camera-rig.test.tsx (28 tests) 89ms
+ ✓ |component| tests/component/auth/sign-out-button.test.tsx (2 tests) 207ms
+ ✓ |component| tests/component/brand/theme-toggle.test.tsx (11 tests) 232ms
+ ✓ |component| tests/component/vehicle-health/part-list.test.tsx (7 tests) 316ms
+ ✓ |component| tests/component/forms/baseline-form.test.tsx (6 tests) 335ms
+ ✓ |component| tests/component/vehicles/vehicle-list.test.tsx (3 tests) 196ms
+ ✓ |component| tests/component/vehicle-health/glb-vehicle.test.tsx (40 tests) 261ms
+ ✓ |component| tests/component/vehicles/delete-vehicle-button.test.tsx (6 tests) 346ms
+ ✓ |component| tests/component/vehicle-health/use-vehicle-assets.test.tsx (8 tests) 374ms
+ ✓ |component| tests/component/brand/logo-placement.test.tsx (4 tests) 196ms
+ ✓ |component| tests/component/forms/sign-in-form.test.tsx (6 tests) 327ms
+ ✓ |component| tests/component/vehicle-health/part-detail-panel.test.tsx (16 tests) 468ms
+ ✓ |component| tests/component/forms/sign-up-form.test.tsx (6 tests) 370ms
+ ✓ |component| tests/component/technician/plate-search-form.test.tsx (9 tests) 587ms
+ ✓ |component| tests/component/forms/vehicle-form.test.tsx (12 tests) 785ms
+ ✓ |component| tests/component/vehicle-health/vehicle-3d.test.tsx (37 tests) 627ms
+ ✓ |unit| tests/unit/brand/no-color-literals.test.ts (8 tests) 165ms
+ ✓ |component| tests/component/vehicle-health/vehicle-health-view.test.tsx (18 tests) 839ms
+ ✓ |component| tests/component/vehicle-health/vehicle-health-with-model.test.tsx (8 tests) 999ms
+   ✓ VehicleHealthWithModel (8)
+     ✓ VIEW-03 shows the model for the vehicle's body type when WebGL is available 429ms
+ ✓ |unit| tests/unit/infrastructure/auth/bcrypt-hasher.test.ts (4 tests) 417ms
+   ✓ BcryptPasswordHasher (4)
+     ✓ uses cost 12 by default 397ms
+ ✓ |unit| tests/unit/seed/seed-data.test.ts (89 tests) 169ms
+ ✓ |component| tests/component/vehicle-health/vehicle-3d-drill-down.test.tsx (53 tests) 1200ms
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeDocument > keeps every named part node of an assembly
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeDocument > keeps every named part node of an assembly
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeDocument > keeps the empty anchor nodes of a shell
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeDocument > keeps the empty anchor nodes of a shell
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeDocument > compresses with meshopt and quantization only, never Draco
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeDocument > compresses with meshopt and quantization only, never Draco
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeAsset > reads the raw export, writes the optimized file to public/models and reports bytes and triangles
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > optimizeAsset > reads the raw export, writes the optimized file to public/models and reports bytes and triangles
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-39 prints the files it checked and exits 0 on a conforming repository
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > run > optimizes the ids it is given and prints one line per file
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > run > optimizes the ids it is given and prints one line per file
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-39 prints the files it checked and exits 0 on a conforming repository
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-39 prints the files it checked and exits 0 on a conforming repository
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-39 prints the files it checked and exits 0 on a conforming repository
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-39 prints the files it checked and exits 0 on a conforming repository
+prune: Removed types... Accessor (6)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-39 prints the files it checked and exits 0 on a conforming repository
+prune: Removed types... Accessor (3)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > run > optimizes every raw export when no id is given
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > run > optimizes every raw export when no id is given
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > run > optimizes every raw export when no id is given
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/optimize.test.ts > run > optimizes every raw export when no id is given
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-40 prints every violation with its file and rule and exits 1
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-40 prints every violation with its file and rule and exits 1
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-40 prints every violation with its file and rule and exits 1
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-40 prints every violation with its file and rule and exits 1
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-40 prints every violation with its file and rule and exits 1
+prune: Removed types... Accessor (6)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > ASSET-40 prints every violation with its file and rule and exits 1
+prune: Removed types... Accessor (3)
+
+ ✓ |unit| tests/unit/vehicle-assets/optimize.test.ts (8 tests) 113ms
+ ✓ |unit| tests/unit/brand/status-swatch-ring.test.ts (16 tests) 56ms
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+ ✓ |unit| tests/unit/infrastructure/auth/real-adapters.test.ts (2 tests) 456ms
+   ✓ auth use cases with the real hasher and token adapters (2)
+     ✓ the dummy hash is a well-formed bcrypt hash that no password matches 436ms
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (6)
+
+stdout | tests/unit/vehicle-assets/asset-check.test.ts > assets:check > checks the production manifest by default
+prune: Removed types... Accessor (3)
+
+ ✓ |unit| tests/unit/vehicle-assets/asset-check.test.ts (3 tests) 183ms
+ ✓ |unit| tests/unit/application/vehicles/update-vehicle.test.ts (16 tests) 67ms
+ ✓ |unit| tests/unit/application/technician/record-service.test.ts (20 tests) 68ms
+ ✓ |unit| tests/unit/vehicle-assets/overview-framing.test.ts (13 tests) 321ms
+ ✓ |unit| tests/unit/infrastructure/http/technician-handlers.test.ts (27 tests) 118ms
+ ✓ |unit| tests/unit/infrastructure/http/vehicle-handlers.test.ts (41 tests) 136ms
+ ✓ |unit| tests/unit/vehicle-assets/load-vehicle-assets.test.ts (8 tests) 39ms
+ ✓ |unit| tests/unit/application/vehicles/register-vehicle.test.ts (10 tests) 49ms
+ ✓ |unit| tests/unit/application/vehicles/set-baseline.test.ts (9 tests) 45ms
+ ✓ |unit| tests/unit/infrastructure/http/handle.test.ts (12 tests) 33ms
+ ✓ |unit| tests/unit/application/technician/find-vehicle-by-plate.test.ts (8 tests) 44ms
+ ✓ |unit| tests/unit/infrastructure/http/origin-check.test.ts (21 tests) 53ms
+ ✓ |unit| tests/unit/components/forms/submit-json.test.ts (5 tests) 27ms
+ ✓ |unit| tests/unit/application/vehicles/delete-vehicle.test.ts (5 tests) 46ms
+ ✓ |unit| tests/unit/application/vehicles/get-vehicle-health.test.ts (8 tests) 45ms
+ ✓ |unit| tests/unit/application/vehicles/list-vehicles.test.ts (3 tests) 33ms
+ ✓ |unit| tests/unit/components/part-rows.test.ts (5 tests) 22ms
+ ✓ |unit| tests/unit/infrastructure/http/auth-handlers.test.ts (20 tests) 39ms
+ ✓ |unit| tests/unit/vehicle-assets/presets.test.ts (58 tests) 23ms
+ ✓ |unit| tests/unit/application/auth/sign-in.test.ts (31 tests) 41ms
+ ✓ |unit| tests/unit/brand/design-tokens.test.ts (89 tests) 20ms
+ ✓ |unit| tests/unit/application/validation/vehicle.test.ts (99 tests) 37ms
+stdout | tests/unit/vehicle-assets/asset-contract.test.ts > loadContractInput > reads the manifest, the GLBs, the provenance record, the presets and the .gitignore from a repository folder
+prune: Removed types... Accessor (2)
+
+stdout | tests/unit/vehicle-assets/asset-contract.test.ts > loadContractInput > reads the manifest, the GLBs, the provenance record, the presets and the .gitignore from a repository folder
+prune: Removed types... Accessor (1)
+
+stdout | tests/unit/vehicle-assets/asset-contract.test.ts > loadContractInput > reads the manifest, the GLBs, the provenance record, the presets and the .gitignore from a repository folder
+prune: Removed types... Accessor (14)
+
+stdout | tests/unit/vehicle-assets/asset-contract.test.ts > loadContractInput > reads the manifest, the GLBs, the provenance record, the presets and the .gitignore from a repository folder
+prune: Removed types... Accessor (7)
+
+stdout | tests/unit/vehicle-assets/asset-contract.test.ts > loadContractInput > reads the manifest, the GLBs, the provenance record, the presets and the .gitignore from a repository folder
+prune: Removed types... Accessor (6)
+
+stdout | tests/unit/vehicle-assets/asset-contract.test.ts > loadContractInput > reads the manifest, the GLBs, the provenance record, the presets and the .gitignore from a repository folder
+prune: Removed types... Accessor (3)
+
+ ✓ |unit| tests/unit/vehicle-assets/asset-contract.test.ts (65 tests) 1226ms
+   ✓ budgets (8)
+     ✓ ASSET-27 does not apply the triangle budget to an assembly 582ms
+ ✓ |unit| tests/unit/vehicle-assets/scene-layout.test.ts (18 tests) 15ms
+ ✓ |unit| tests/unit/components/vehicle-health-models.test.ts (30 tests) 13ms
+ ✓ |unit| tests/unit/vehicle-assets/part-interaction.test.ts (12 tests) 14ms
+ ✓ |unit| tests/unit/domain/part-health/rule-based-estimator.test.ts (12 tests) 11ms
+ ✓ |unit| tests/unit/vehicle-assets/manifest-integrity.test.ts (46 tests) 27ms
+ ✓ |unit| tests/unit/application/auth/sign-up.test.ts (17 tests) 20ms
+ ✓ |unit| tests/unit/infrastructure/auth/session-cookie.test.ts (9 tests) 25ms
+ ✓ |unit| tests/unit/domain/maintenance/schedule.test.ts (23 tests) 10ms
+ ✓ |unit| tests/unit/vehicle-assets/shell-fade.test.ts (9 tests) 10ms
+ ✓ |unit| tests/unit/vehicle-assets/resolve-shell.test.ts (24 tests) 7ms
+ ✓ |unit| tests/unit/components/scene-look.test.ts (17 tests) 8ms
+ ✓ |unit| tests/unit/components/status-colors-3d.test.ts (15 tests) 8ms
+ ✓ |unit| tests/unit/drill-down/focus-machine.test.ts (20 tests) 8ms
+ ✓ |unit| tests/unit/application/auth/sign-up-with-session.test.ts (6 tests) 19ms
+ ✓ |unit| tests/unit/drill-down/system-status.test.ts (21 tests) 5ms
+ ✓ |unit| tests/unit/vehicle-assets/shell-box.test.ts (6 tests) 8ms
+ ✓ |unit| tests/unit/domain/shared/calendar-date.test.ts (22 tests) 8ms
+ ✓ |unit| tests/unit/proxy.test.ts (10 tests) 12ms
+ ✓ |unit| tests/unit/vehicle-assets/focus-view.test.ts (9 tests) 7ms
+ ✓ |unit| tests/unit/drill-down/fade.test.ts (14 tests) 7ms
+ ✓ |unit| tests/unit/seed/seed-passwords.test.ts (11 tests) 8ms
+ ✓ |unit| tests/unit/brand/theme-boot-script.test.ts (9 tests) 6ms
+ ✓ |unit| tests/unit/infrastructure/auth/session-token.test.ts (4 tests) 8ms
+ ✓ |unit| tests/unit/infrastructure/auth/clock.test.ts (11 tests) 6ms
+ ✓ |unit| tests/unit/application/errors.test.ts (8 tests) 6ms
+ ✓ |unit| tests/unit/brand/theme-preference.test.ts (16 tests) 5ms
+ ✓ |component| tests/component/vehicle-health/health-summary.test.tsx (2 tests) 78ms
+ ✓ |unit| tests/unit/domain/part-health/status.test.ts (11 tests) 5ms
+ ✓ |unit| tests/unit/brand/site-icon.test.ts (4 tests) 5ms
+ ✓ |component| tests/component/vehicle-health/web-gl-support.test.tsx (6 tests) 44ms
+ ✓ |component| tests/component/pages/home-page.test.tsx (2 tests) 14ms
+ ✓ |unit| tests/unit/components/viewer-focus-ring.test.ts (5 tests) 5ms
+ ✓ |unit| tests/unit/domain/part-health/catalog.test.ts (3 tests) 5ms
+ ✓ |component| tests/component/brand/theme-sync.test.tsx (12 tests) 51ms
+ ✓ |component| tests/component/vehicle-health/scene-lighting.test.tsx (8 tests) 64ms
+ ✓ |component| tests/component/vehicle-health/status-colors.test.tsx (5 tests) 5ms
+ ✓ |unit| tests/unit/sanity.test.ts (3 tests) 3ms
+ ✓ |component| tests/component/brand/use-resolved-theme.test.tsx (6 tests) 59ms
+ ✓ |unit| tests/unit/next-config.test.ts (1 test) 2ms
+ ✓ |component| tests/component/vehicle-health/use-service-recorder.test.tsx (6 tests) 26ms
+ ✓ |component| tests/component/vehicle-health/model-error-boundary.test.tsx (4 tests) 38ms
+ ✓ |component| tests/component/forbidden.test.tsx (2 tests) 94ms
+ ✓ |component| tests/component/vehicle-health/prefers-reduced-motion.test.tsx (5 tests) 22ms
+ ✓ |unit| tests/unit/infrastructure/container.test.ts (2 tests) 3ms
+ ✓ |integration| tests/integration/seed.test.ts (11 tests) 866ms
+ ✓ |integration| tests/integration/vehicle-repository.test.ts (25 tests) 708ms
+ ✓ |integration| tests/integration/identity-repositories.test.ts (16 tests) 319ms
+
+ Test Files  99 passed (99)
+      Tests  1556 passed (1556)
+   Start at  22:59:46
+   Duration  14.84s (environment 52%, setup 25%, tests 10%, import 9%, worker 2%, transform 2%)
+
+Environment  |component| jsdom was created 34 times · 86.90s total, 59% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+JSON report written to C:/Users/uyv31/Downloads/Proyecto PS/docs/qa/evidence/2026-12-04/01-vitest-results.json
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   99.57 |    96.98 |     100 |   99.63 |                   
+ scripts/assets    |   99.32 |    93.88 |     100 |   99.07 |                   
+  check.ts         |   83.33 |     87.5 |     100 |   83.33 | 18                
+  contract.ts      |     100 |    95.59 |     100 |     100 | 95,330,386-406    
+  optimize.ts      |   96.77 |    76.92 |     100 |   96.29 | 75                
+ ...lth/drill-down |   98.27 |    98.48 |     100 |     100 |                   
+  ...capeToExit.ts |   94.11 |     90.9 |     100 |     100 | 7                 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 99.57% ( 695/698 )
+Branches     : 96.98% ( 386/398 )
+Functions    : 100% ( 211/211 )
+Lines        : 99.63% ( 551/553 )
+================================================================================
