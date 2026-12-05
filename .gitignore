@@ -52,3 +52,7 @@ twines/src/generated/
 twines/tools/blender/out/
 __pycache__/
 *.blend1
+
+# Generator of the course QA documents (the generic build/ rule above would hide it)
+!docs/qa/build/
+docs/qa/build/__pycache__/
