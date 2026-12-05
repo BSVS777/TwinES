@@ -37,8 +37,8 @@ The app and its automated suites exist, but none of the graded documents do. Del
 
 ## Tasks
 
-- [ ] T1 Freeze the app: run the full evidence suite, commit the pending root-redirect fix. Route: inline (state + 1 file).
-- [ ] T2 Map evidence: test inventory, defect harvest from fix commits, security review, usability heuristics. Route: delegated (4+ files).
+- [x] T1 Freeze the app: run the full evidence suite, commit the pending root-redirect fix. Route: inline (state + 1 file).
+- [x] T2 Map evidence: test inventory, defect harvest from fix commits, security review, usability heuristics. Route: delegated (4+ files).
 - [ ] T3 Write the Plan de Pruebas (.docx). Route: delegated writer.
 - [ ] T4 Write the Informe de Pruebas with annexes (.docx). Route: delegated writer (same writer as T3).
 - [ ] T5 Render-check both documents, fix layout issues. Route: inline readback.
@@ -52,8 +52,13 @@ The app and its automated suites exist, but none of the graded documents do. Del
 
 ## Progress and evidence
 
-- 2026-12-04: evidence run started into `docs/qa/evidence/2026-12-04/`.
+- 2026-12-04: evidence run in `docs/qa/evidence/2026-12-04/` (commit 93724f1): Vitest 99 files / 1556 tests passed; coverage stmts 99.57 %, branches 96.98 %, funcs 100 %, lines 99.63 %; ESLint 0; tsc 0; Playwright 103/103 passed (3.7 min); npm audit 5 vulnerabilities (1 critical cross-spawn, 3 high prisma/@prisma/config/effect, 1 low minimatch), all transitive except prisma.
+- T1 done: root redirect fix committed 1682b68 on feat/visual-polish-3d-brand; docs work on branch docs/qa-deliverables. TDD: the test was written with the fix before this session; RED not observed here.
+- Usability agent: first launch denied by the permission classifier (it asked the agent to read seed passwords from .env); relaunched with a fresh self-registered owner, technician screens out of scope.
 
 ## Next step
 
-T1 commit after the evidence run passes; T2 mapping in parallel.
+T3/T4 writer running (python-docx generator `docs/qa/build/build_docs.py`), then T5 render check and T6 zip.
+
+- T2 done: source notes 34f58ae (inventory 108 files; 26 defects, 22 closed / 4 open; 12 security findings, 0 high) and usability 11f9871 (34 screenshots, 16 findings: 2 sev-3, 9 sev-2, 5 sev-1; 22 a11y indicators: 15 pass, 2 partial, 5 fail). Spot checks: DEF-03 matches 3cc4cd9 and its test; USA-05 confirmed on 07-vehicle-list-mobile.png.
+- Tooling: no LibreOffice, no npm docx, Word COM automation denied by the permission classifier; documents generated with python-docx, TOC as a field updated on open.
